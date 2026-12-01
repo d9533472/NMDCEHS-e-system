@@ -1475,7 +1475,15 @@ const TW_HOL={
 '2026-02-27':'和平紀念日(補假)','2026-02-28':'和平紀念日',
 '2026-04-03':'兒童節(補假)','2026-04-04':'兒童節','2026-04-05':'清明節','2026-04-06':'清明節(補假)',
 '2026-05-01':'勞動節','2026-06-19':'端午節',
-'2026-09-25':'中秋節','2026-09-28':'教師節','2026-10-09':'國慶日(補假)','2026-10-10':'國慶日','2026-10-25':'光復節','2026-10-26':'光復節(補假)','2026-12-25':'行憲紀念日'
+'2026-09-25':'中秋節','2026-09-28':'教師節','2026-10-09':'國慶日(補假)','2026-10-10':'國慶日','2026-10-25':'光復節','2026-10-26':'光復節(補假)','2026-12-25':'行憲紀念日',
+// 2027（民國116年，行政院核定辦公日曆表：全年放假 121 天、無補班）
+'2027-01-01':'元旦',
+'2027-02-04':'除夕前一日','2027-02-05':'除夕','2027-02-06':'春節','2027-02-07':'春節','2027-02-08':'春節','2027-02-09':'春節(補假)','2027-02-10':'春節(補假)',
+'2027-02-28':'和平紀念日','2027-03-01':'和平紀念日(補假)',
+'2027-04-04':'兒童節','2027-04-05':'清明節','2027-04-06':'兒童節(補假)',
+'2027-04-30':'勞動節(補假)','2027-05-01':'勞動節','2027-06-09':'端午節',
+'2027-09-15':'中秋節','2027-09-28':'教師節','2027-10-10':'國慶日','2027-10-11':'國慶日(補假)','2027-10-25':'光復節',
+'2027-12-24':'行憲紀念日(補假)','2027-12-25':'行憲紀念日','2027-12-31':'元旦(補假)'
 };
 const WKDAYS=['日','一','二','三','四','五','六'];
 // 班表代號 → 中文說明（圖例、今日去向、滑鼠提示共用）
@@ -5274,7 +5282,7 @@ function hideLoad(){const s=$('loadingScreen');if(!s)return;s.classList.add('fad
 <!-- ══════════ ROSTER APP (React 18) ══════════ -->
 <script>
 (function(){
-const HOLIDAYS_2026 = {
+const HOLIDAYS = {
   '2026-01-01':'元旦',
   '2026-02-16':'除夕','2026-02-17':'春節','2026-02-18':'春節','2026-02-19':'春節','2026-02-20':'春節',
   '2026-02-27':'和平紀念(補)',
@@ -5285,6 +5293,18 @@ const HOLIDAYS_2026 = {
   '2026-10-09':'國慶(補)',
   '2026-10-26':'光復(補)',
   '2026-12-25':'行憲紀念',
+  // 2027（民國116年）：只列平日放假日（週末本來就休），無補班
+  '2027-01-01':'元旦',
+  '2027-02-04':'除夕前一日','2027-02-05':'除夕','2027-02-08':'春節','2027-02-09':'春節(補)','2027-02-10':'春節(補)',
+  '2027-03-01':'和平紀念(補)',
+  '2027-04-05':'清明節','2027-04-06':'兒童節(補)',
+  '2027-04-30':'勞動節(補)',
+  '2027-06-09':'端午節',
+  '2027-09-15':'中秋節','2027-09-28':'教師節',
+  '2027-10-11':'國慶(補)',
+  '2027-10-25':'光復節',
+  '2027-12-24':'行憲紀念(補)',
+  '2027-12-31':'元旦(補)',
 };
 const pad = n => String(n).padStart(2,'0');
 const dstr = (y,m,d) => y+'-'+pad(m)+'-'+pad(d);
@@ -5292,7 +5312,7 @@ const fromStr = s => { const a=s.split('-').map(Number); return new Date(a[0],a[
 const toStr = dt => dstr(dt.getFullYear(), dt.getMonth()+1, dt.getDate());
 const addDays = (s,n) => { const dt=fromStr(s); dt.setDate(dt.getDate()+n); return toStr(dt); };
 const getDow = s => fromStr(s).getDay();
-const isHoliday = s => !!HOLIDAYS_2026[s];
+const isHoliday = s => !!HOLIDAYS[s];
 const isWeekend = s => { const d=getDow(s); return d===0||d===6; };
 const isNonWork = s => isWeekend(s)||isHoliday(s);
 function autoType(s){
@@ -5699,7 +5719,7 @@ function App() {
         date: s,
         dow: getDow(s),
         type: dayType(s, ov),
-        holiday: HOLIDAYS_2026[s] || null,
+        holiday: HOLIDAYS[s] || null,
         cells
       };
     });
@@ -5948,7 +5968,7 @@ function App() {
   }, "\u59D3\u540D"), days.map(s => {
     const dow = getDow(s),
       t = dayType(s, ov),
-      hol = HOLIDAYS_2026[s];
+      hol = HOLIDAYS[s];
     const warn = coverageWarn(s, people, manual, auto, ov);
     const cls = (hol ? 'h-hol' : isNonWork(s) ? 'h-we' : '') + (s === todayStr ? ' h-today' : '');
     return /*#__PURE__*/React.createElement("th", {
@@ -5975,7 +5995,7 @@ function App() {
     const st = resolve(s, p, manual, auto, ov);
     const isBad = bad.has(s + '|' + p.id);
     const off = st === 'OFF';
-    const hol = HOLIDAYS_2026[s];
+    const hol = HOLIDAYS[s];
     const tcls = (hol ? 'h-hol' : isNonWork(s) ? 'h-we' : '') + (s === todayStr ? ' h-today' : '');
     return /*#__PURE__*/React.createElement("td", {
       key: s,
@@ -6540,7 +6560,7 @@ function CellSheetInner({
   }, /*#__PURE__*/React.createElement("div", {
     className: "sheet",
     onClick: e => e.stopPropagation()
-  }, /*#__PURE__*/React.createElement("h3", null, p.name, " ", /*#__PURE__*/React.createElement("small", null, "\xB7 ", Number(d.slice(5, 7)), "/", Number(d.slice(8)), "\uFF08", WK[dow], "\uFF09", HOLIDAYS_2026[d] || '')), /*#__PURE__*/React.createElement("div", {
+  }, /*#__PURE__*/React.createElement("h3", null, p.name, " ", /*#__PURE__*/React.createElement("small", null, "\xB7 ", Number(d.slice(5, 7)), "/", Number(d.slice(8)), "\uFF08", WK[dow], "\uFF09", HOLIDAYS[d] || '')), /*#__PURE__*/React.createElement("div", {
     className: "optgrid"
   }, /*#__PURE__*/React.createElement("div", {
     className: "opt o-tc",
