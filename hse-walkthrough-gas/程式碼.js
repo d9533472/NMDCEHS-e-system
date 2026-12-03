@@ -1070,6 +1070,46 @@ function hseBuildReport(key, date, ids) {
   }
 }
 
+/**
+ * 區間匯出做完後，把那幾天的 PDF／Word 打包成一個 ZIP 放在報告資料夾。
+ * 只收報告資料夾裡的檔案；超過 Apps Script 的 50MB blob 上限時先拿掉 Word，只打包 PDF。
+ */
+var ZIP_MAX = 45 * 1024 * 1024;
+function hseZipReports(key, ids, from, to) {
+  auth_(key);
+  try {
+    var r = ensure_();
+    var pdfs = [], docs = [], size = { pdf: 0, doc: 0 };
+    (ids || []).forEach(function (id) {
+      if (!id) return;
+      var f = DriveApp.getFileById(String(id));
+      var ps = f.getParents(), ok = false;
+      while (ps.hasNext()) if (ps.next().getId() === r.reportId) ok = true;
+      if (!ok) return;
+      var isPdf = f.getMimeType() === MimeType.PDF;
+      (isPdf ? pdfs : docs).push(f.getBlob().setName(f.getName()));
+      size[isPdf ? 'pdf' : 'doc'] += f.getSize();
+    });
+    if (!pdfs.length && !docs.length) throw new Error('沒有可打包的報告檔');
+    var pdfOnly = size.pdf + size.doc > ZIP_MAX;
+    if (pdfOnly && size.pdf > ZIP_MAX) throw new Error('報告檔太大（超過 45MB），無法打包，請縮短區間');
+    var blobs = pdfOnly ? pdfs : pdfs.concat(docs);
+
+    var name = 'HSE Walkthrough Inspection_' + ymd_(from) + '~' + ymd_(to) + '.zip';
+    var folder = DriveApp.getFolderById(r.reportId);
+    var old = folder.getFilesByName(name);
+    while (old.hasNext()) old.next().setTrashed(true);
+    var zf = folder.createFile(Utilities.zip(blobs, name));
+    try { zf.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { }
+    return {
+      ok: true, name: name, pdfOnly: pdfOnly,
+      zipDownload: 'https://drive.google.com/uc?export=download&id=' + zf.getId()
+    };
+  } catch (err) {
+    return { ok: false, error: String(err.message || err) };
+  }
+}
+
 function trashOld_(ss, date) {
   var sh = ss.getSheetByName(SH.rep);
   var n = sh.getLastRow();

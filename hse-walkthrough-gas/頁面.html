@@ -308,6 +308,14 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#00B050;box-sh
 .out a.p{border-color:#c62828;color:#c62828}
 .out a.w{border-color:#1b3a5c;color:#1b3a5c}
 .out a.g{border-color:#1b6e3c;color:#1b6e3c}
+.out a.z{border-color:#6a3d9a;color:#6a3d9a}
+#rngList{margin-top:10px}
+.rrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 2px;border-bottom:1px solid #edf1f5;font-size:13px}
+.rrow b{min-width:120px}
+.rrow .st{color:#8a97a5}
+.rrow .st.ok{color:#1b6e3c}
+.rrow .st.bad{color:#c62828}
+.rrow a{font-weight:700;text-decoration:none;color:#1b3a5c}
 details summary{list-style:none;cursor:pointer}
 details summary::-webkit-details-marker{display:none}
 .tiny{font-size:12px;color:#8a97a5;line-height:1.7}
@@ -497,6 +505,11 @@ details summary::-webkit-details-marker{display:none}
    </div>
    <div class="sbd">
   <div class="tiny" data-i="eHint" style="margin:8px 0 10px"></div>
+  <div class="opts" id="expMode" style="margin-bottom:12px">
+   <div class="opt on" data-v="day" onclick="expSetMode('day')" data-i="eMDay"></div>
+   <div class="opt" data-v="rng" onclick="expSetMode('rng')" data-i="eMRng"></div>
+  </div>
+  <div id="expDay">
   <label data-i="eDate"></label>
   <input id="expDt" type="date" onchange="expTouch()">
   <select id="expPick" onchange="expPickSel()" style="margin-top:7px"></select>
@@ -504,6 +517,19 @@ details summary::-webkit-details-marker{display:none}
   <div style="height:13px"></div>
   <button class="btn btn3" id="expBtn" onclick="buildReport()"></button>
   <div class="out" id="expOut"></div>
+  </div>
+  <div id="expRng" style="display:none">
+  <label data-i="eRng"></label>
+  <div class="dtrow">
+   <input id="expFrom" type="date" onchange="updRngBtn()">
+   <input id="expTo" type="date" onchange="updRngBtn()">
+  </div>
+  <div class="hint" id="rngCnt"></div>
+  <div style="height:13px"></div>
+  <button class="btn btn3" id="rngBtn" onclick="rngGo()"></button>
+  <div id="rngList"></div>
+  <div class="out" id="rngOut"></div>
+  </div>
    </div>
   </div>
  </div>
@@ -656,6 +682,13 @@ var L={zh:{
  eBtn1:"產生 ", eBtn2:" 報告", eBusy:"產生中…（含照片，約 10–40 秒）",
  eDoc:"📝 Google 文件（可編輯）", ePdf:"📕 PDF 預覽 / 下載", eDocx:"📄 下載 Word (.docx)",
  eOk:"報告已產生 ✓", eNone:"當天沒有紀錄",
+ eMDay:"單日", eMRng:"日期區間", eRng:"開始日期 ～ 結束日期（每天各產一份報告）",
+ rCnt1:"區間內有 ", rCnt2:" 天有紀錄、共 ", rCnt3:" 筆；沒紀錄的日子會跳過，勾選不適用（每天產出全部）。",
+ rCnt0:"這個區間沒有巡查紀錄", rBad:"結束日期不能早於開始日期",
+ rBtn1:"產生 ", rBtn2:" 天報告", rStop:"■ 停止（做完目前這天就停）", rStopping:"停止中…",
+ rWait:"等待中", rDoing:"產生中…", rOk:"✓ ", rN:" 筆", rStopped:"已停止",
+ rZipping:"打包 ZIP 中…", rZip:"🗜 下載全部 ZIP（PDF＋Word）", rZipP:"🗜 下載全部 ZIP（檔案太大，只含 PDF）",
+ rDone1:"完成：成功 ", rDone2:" 天，失敗 ", rDone3:" 天", rKeep:"產生期間請不要關掉這個網頁",
  ctit:"⚙ 設定 Settings",
  cMembers:"巡查人員清單（一行一個）", cAction:"權責單位清單（一行一個）",
  cHazards:"危害種類清單（一行一個，中文空一格接英文）",
@@ -745,6 +778,13 @@ var L={zh:{
  eBtn1:"Generate ", eBtn2:" report", eBusy:"Generating… (with photos, 10–40 s)",
  eDoc:"📝 Google Doc (editable)", ePdf:"📕 PDF view / download", eDocx:"📄 Download Word (.docx)",
  eOk:"Report ready ✓", eNone:"No findings on that date",
+ eMDay:"Single day", eMRng:"Date range", eRng:"From ～ To (one report per day)",
+ rCnt1:"", rCnt2:" day(s) with findings, ", rCnt3:" finding(s) in total; days without findings are skipped, ticks are ignored (all items per day).",
+ rCnt0:"No findings in this range", rBad:"End date is before start date",
+ rBtn1:"Generate ", rBtn2:" daily report(s)", rStop:"■ Stop (after the current day)", rStopping:"Stopping…",
+ rWait:"Waiting", rDoing:"Generating…", rOk:"✓ ", rN:" item(s)", rStopped:"Stopped",
+ rZipping:"Building ZIP…", rZip:"🗜 Download all as ZIP (PDF + Word)", rZipP:"🗜 Download all as ZIP (too large, PDF only)",
+ rDone1:"Done: ", rDone2:" day(s) succeeded, ", rDone3:" failed", rKeep:"Keep this page open while generating",
  ctit:"⚙ Settings",
  cMembers:"Inspector list (one per line)", cAction:"ACTION BY list (one per line)",
  cHazards:"Hazard type list (one per line, Chinese then English)",
@@ -1472,6 +1512,7 @@ function updExpBtn(){
  b.textContent=t("eBtn1")+d+t("eBtn2")+(k?t("eBtnP"):"");
  b.disabled=!n;
  $("expCnt").textContent=n?(t("eCnt1")+n+t("eCnt2")+(k?t("eSel1")+k+t("eSel2"):smIds().length?t("eSelX"):"")):t("eCnt0");
+ updRngBtn();
 }
 /** 勾選（與 Smartsheet 共用）裡落在這天的紀錄；沒有就回空陣列＝產出全部。 */
 function expIds(d){return smIds().filter(function(id){return SMSEL[id]&&SMSEL[id].date===d})}
@@ -1494,6 +1535,83 @@ function buildReport(){
   updExpBtn();toast(t("fail")+(e&&e.message||e));
  }).hseBuildReport(KEY,d,ids);
 }
+
+/* ---------- 區間匯出：一天一次呼叫，避開 Apps Script 單次 6 分鐘上限 ---------- */
+var RNG={run:0,stop:0};
+function expSetMode(m){
+ $("expMode").querySelectorAll(".opt").forEach(function(d){d.classList.toggle("on",d.dataset.v===m)});
+ $("expDay").style.display=m==="day"?"":"none";
+ $("expRng").style.display=m==="rng"?"":"none";
+ if(m==="rng"&&!$("expFrom").value){
+  var td=TODAY||fmt(new Date());
+  $("expFrom").value=td.slice(0,8)+"01";$("expTo").value=td;
+ }
+ updRngBtn();
+}
+/** 區間內有紀錄的日期（由舊到新）。 */
+function rngDays(){
+ var a=$("expFrom").value,b=$("expTo").value;
+ if(!a||!b||b<a)return [];
+ return DATES.filter(function(x){return x.n&&x.date>=a&&x.date<=b})
+  .sort(function(x,y){return x.date<y.date?-1:1});
+}
+function updRngBtn(){
+ var b=$("rngBtn");if(!b||RNG.run)return;
+ var a=$("expFrom").value,z=$("expTo").value,ds=rngDays(),n=0;
+ ds.forEach(function(x){n+=x.n});
+ b.textContent=t("rBtn1")+ds.length+t("rBtn2");
+ b.disabled=!ds.length;
+ $("rngCnt").textContent=a&&z&&z<a?t("rBad"):ds.length?(t("rCnt1")+ds.length+t("rCnt2")+n+t("rCnt3")+"　"+t("rKeep")):t("rCnt0");
+}
+function rngGo(){
+ if(RNG.run){RNG.stop=1;$("rngBtn").textContent=t("rStopping");$("rngBtn").disabled=true;return}
+ var ds=rngDays();if(!ds.length){toast(t("rCnt0"));return}
+ var from=$("expFrom").value,to=$("expTo").value;
+ RNG={run:1,stop:0};
+ var b=$("rngBtn");b.textContent=t("rStop");
+ $("rngOut").innerHTML="";
+ $("rngList").innerHTML=ds.map(function(x,i){
+  return '<div class="rrow"><b>'+esc(x.date)+'</b><span class="st" id="rst'+i+'">'+esc(t("rWait"))+'</span><span id="rln'+i+'"></span></div>';
+ }).join("");
+ var fileIds=[],ok=0,bad=0;
+ function finish(){
+  RNG.run=0;
+  toast(t("rDone1")+ok+t("rDone2")+bad+t("rDone3"));
+  if(!fileIds.length){updRngBtn();return}
+  b.textContent=t("rZipping");b.disabled=true;
+  google.script.run.withSuccessHandler(function(r){
+   updRngBtn();
+   if(!r||!r.ok){toast(t("fail")+((r&&r.error)||"?"));return}
+   $("rngOut").innerHTML='<a class="z" href="'+esc(r.zipDownload)+'" target="_blank">'+esc(t(r.pdfOnly?"rZipP":"rZip"))+'</a>';
+  }).withFailureHandler(function(e){
+   updRngBtn();toast(t("fail")+(e&&e.message||e));
+  }).hseZipReports(KEY,fileIds,from,to);
+ }
+ function step(i){
+  if(i>=ds.length)return finish();
+  if(RNG.stop){
+   for(var j=i;j<ds.length;j++)$("rst"+j).textContent=t("rStopped");
+   return finish();
+  }
+  $("rst"+i).textContent=t("rDoing");
+  google.script.run.withSuccessHandler(function(r){
+   var st=$("rst"+i);
+   if(r&&r.ok){
+    ok++;st.className="st ok";st.textContent=t("rOk")+r.count+t("rN");
+    fileIds.push(fileIdOf(r.pdfUrl),fileIdOf(r.docxDownload));
+    $("rln"+i).innerHTML='<a href="'+esc(r.pdfUrl)+'" target="_blank">PDF</a>　'+
+     (r.docxDownload?'<a href="'+esc(r.docxDownload)+'" target="_blank">Word</a>　':'')+
+     '<a href="'+esc(r.docUrl)+'" target="_blank">Doc</a>';
+   }else{bad++;st.className="st bad";st.textContent=t("fail")+((r&&r.error)||"?")}
+   step(i+1);
+  }).withFailureHandler(function(e){
+   bad++;var st=$("rst"+i);st.className="st bad";st.textContent=t("fail")+(e&&e.message||e);
+   step(i+1);
+  }).hseBuildReport(KEY,ds[i].date,[]);
+ }
+ step(0);
+}
+function fileIdOf(u){var m=/(?:\/d\/|[?&]id=)([\w-]+)/.exec(u||"");return m?m[1]:""}
 
 /* ---------- 設定 ---------- */
 function fillCfgForm(){
