@@ -2147,14 +2147,14 @@ function renderSeasonDec(s,hs,sb,fs){
   const xmT=tag(s.dXm,'聖誕快樂 🎁','就是今天 🎅'),dzT=tag(s.dDz,'吃過湯圓了嗎','就是今天'),nyT=tag(s.dNy,'','今晚跨年 🎉');
   const hot=n=>n>=0&&n<=3?' hot':'';
   if(sb)sb.innerHTML=closed===s.key?'':`<div class="season-banner dec"><div class="sb-leaves"><i>❄</i><i>❅</i><i>❄</i><i>❆</i><i>❄</i></div>
-    <div class="sb-item"><span class="sb-ico">🎄</span><div><div class="sb-t">聖誕節 · 行憲紀念日 <span class="sb-cd${hot(s.dXm)}">${fmtMD(s.xm)} · ${xmT}</span></div><div class="sb-d">12/25 國定假日放假一天 · 假前收工記得斷電、收好機具、工區上鎖</div></div></div>
+    <div class="sb-item"><span class="sb-ico">🎄</span><div><div class="sb-t">聖誕節 · 行憲紀念日 <span class="sb-cd${hot(s.dXm)}">${fmtMD(s.xm)} · ${xmT}</span></div><div class="sb-d">12/25 國定假日放假一天 · 放假前裸露地覆蓋防塵網、廢棄物清運完畢、沉砂池與排水巡一遍</div></div></div>
     <div class="sb-sep"></div>
-    <div class="sb-item"><span class="sb-ico">🥣</span><div><div class="sb-t">冬至 <span class="sb-cd${hot(s.dDz)}">${fmtMD(s.dz)} · ${dzT}</span></div><div class="sb-d">寒流低溫 · 戶外作業注意保暖，高處與早晨濕滑小心</div></div></div>
+    <div class="sb-item"><span class="sb-ico">🥣</span><div><div class="sb-t">冬至 <span class="sb-cd${hot(s.dDz)}">${fmtMD(s.dz)} · ${dzT}</span></div><div class="sb-d">東北季風＋冬季空品差 · 灑水、車輛洗淨確實，留意 PM2.5 與揚塵</div></div></div>
     <div class="sb-sep"></div>
-    <div class="sb-item"><span class="sb-ico">🎆</span><div><div class="sb-t">跨年 → ${s.y+1} 元旦 <span class="sb-cd${hot(s.dNy)}">${fmtMD(s.ny)}${nyT?' · '+nyT:''}</span></div><div class="sb-d">年底趕工不趕安全 · 1/1 元旦放假，平安迎接新的一年</div></div></div>
+    <div class="sb-item"><span class="sb-ico">🎆</span><div><div class="sb-t">跨年 → ${s.y+1} 元旦 <span class="sb-cd${hot(s.dNy)}">${fmtMD(s.ny)}${nyT?' · '+nyT:''}</span></div><div class="sb-d">年底趕工也要守環保 · 夜間噪音管制、廢棄物分類別放鬆，乾淨迎接新年</div></div></div>
     <div class="sb-deco"><span class="sb-big">🎄</span></div>
     <button class="sb-close" onclick="closeSeason()" title="本月不再顯示">✕</button></div>`;
-  if(fs)fs.innerHTML=`<div class="ftr-season-box dec"><span class="fs-ico">🎄🎁</span><span class="fs-q">「Merry Christmas & Happy New Year！平安下班，就是最好的禮物。」</span><span class="fs-note">十二月 · 聖誕 · 行憲紀念日 · 冬至 · 跨年</span><span class="fs-ico" style="margin-left:auto">❄🎆</span></div>`;
+  if(fs)fs.innerHTML=`<div class="ftr-season-box dec"><span class="fs-ico">🎄🎁</span><span class="fs-q">「Merry Christmas & Happy New Year！少一點揚塵、少一點廢棄物，就是給工地和鄰里最好的禮物。」</span><span class="fs-note">十二月 · 聖誕 · 行憲紀念日 · 冬至 · 跨年 · 季風揚塵與空品</span><span class="fs-ico" style="margin-left:auto">❄🎆</span></div>`;
 }
 function closeSeason(){const s=seasonInfo();try{if(s)localStorage.setItem('season-banner-closed',s.key);}catch(e){}const sb=$('seasonBanner');if(sb)sb.innerHTML='';}
 function renderFooter(){
