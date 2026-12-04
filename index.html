@@ -210,6 +210,10 @@ body.hdr-dark .btn-login-tiny{color:rgba(255,255,255,.55)}
 .hdr-season .hleaf.l2{position:absolute;top:3px;right:3px;font-size:13px;opacity:.85;animation-delay:-1.7s}
 @keyframes leafSway{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(12deg) translateY(-3px)}}
 body.season-nov .site-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#7a2e12 0%,#c2410c 28%,#d99a0b 58%,#e8c46a 80%,rgba(232,196,106,0) 100%);opacity:.9;z-index:2}
+/* 季節點綴：十二月 聖誕・行憲・冬至・跨年（松綠 → 聖誕紅 → 金） */
+body.season-dec .site-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#0f5132 0%,#15803d 24%,#b91c1c 52%,#e8b84a 78%,rgba(232,184,74,0) 100%);opacity:.9;z-index:2}
+.hdr-season .hleaf.tw{animation:twinkle 2.4s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.35;transform:scale(.8) rotate(0)}50%{opacity:1;transform:scale(1.1) rotate(25deg)}}
 
 /* ══ 資訊列＝主控儀表板，四角工程圖角標 ════════════════════════════ */
 .info-bar{
@@ -292,6 +296,14 @@ body.season-nov .site-header::after{content:"";position:absolute;left:0;right:0;
 .season-banner .sb-sep{width:1px;height:36px;background:rgba(255,255,255,.14);flex-shrink:0}
 .season-banner .sb-close{position:relative;background:none;border:none;color:rgba(255,255,255,.45);cursor:pointer;font-size:14px;padding:4px 8px;border-radius:var(--r-sm);transition:.15s;flex-shrink:0;align-self:flex-start}
 .season-banner .sb-close:hover{color:#fff;background:rgba(255,255,255,.12)}
+/* 十二月：墨綠 → 聖誕紅，飄雪 */
+.season-banner.dec{background:linear-gradient(115deg,#062a1d 0%,#0b3b2a 40%,#5c1414 80%,#8b1a1a 100%);box-shadow:0 16px 40px -18px rgba(90,15,15,.6)}
+.season-banner.dec::after{background:linear-gradient(90deg,#15803d 0%,#b91c1c 38%,#e8b84a 70%,rgba(232,184,74,0) 100%)}
+.season-banner.dec .sb-leaves i{color:#fff;animation-name:snowFall}
+.season-banner.dec .sb-cd{background:rgba(232,184,74,.14);color:#fde68a;border-color:rgba(232,184,74,.38)}
+.season-banner.dec .sb-cd.hot{background:#b91c1c;color:#fff;border-color:transparent}
+.season-banner.dec .sb-big{animation:float 3.5s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes snowFall{0%{transform:translate(0,0);opacity:0}12%{opacity:.85}50%{transform:translate(10px,65px)}85%{opacity:.6}100%{transform:translate(-8px,130px);opacity:0}}
 
 /* ══ 白玻璃面板 ═════════════════════════════════════════════════════ */
 .card{
@@ -807,6 +819,8 @@ body.season-nov .site-header::after{content:"";position:absolute;left:0;right:0;
 .ftr-season-box .fs-ico{font-size:20px;letter-spacing:5px;white-space:nowrap}
 .ftr-season-box .fs-q{color:#ffe0a3;font-weight:600}
 .ftr-season-box .fs-note{color:rgba(255,255,255,.45);font-size:11.5px}
+.ftr-season-box.dec{background:linear-gradient(100deg,rgba(21,128,61,.24),rgba(185,28,28,.2) 60%,rgba(232,184,74,.14))}
+.ftr-season-box.dec .fs-q{color:#fde68a}
 .ftr-inner{max-width:var(--page-w);margin:0 auto;padding:46px 28px 28px;display:grid;grid-template-columns:1.5fr 1fr 1.1fr;gap:46px}
 .ftr-brand img{height:30px;width:auto;display:block;margin-bottom:16px}
 .ftr-brand p{font-size:12.5px;line-height:1.95;color:rgba(255,255,255,.46);max-width:390px;font-weight:300}
@@ -2089,24 +2103,32 @@ function renderIbStats(today){
     +cell(ncrOpen,'blue',goNcr,r=>r.issuer,ncrTitle(ncrOpen)||'開啟改善單系統')
     +'</div>';
 }
-// ── 十一月沒有節慶，掛「深秋・立冬」季節風格：整個十一月顯示 ──
+// ── 季節／節慶橫幅：十一月「深秋・立冬」、十二月「聖誕・行憲・冬至・跨年」，整個月顯示 ──
+// 網址加 ?season=11 或 ?season=12 可強制預覽（?season=1 沿用為十一月）
 function seasonInfo(){
-  const now=new Date();const force=/[?&]season=1/.test(location.search);
-  const m=now.getMonth();
-  if(m!==10&&!force)return null;
+  const now=new Date();const fm=/[?&]season=(\d+)/.exec(location.search);
+  const m=fm?(+fm[1]===12?11:10):now.getMonth();
+  if(m!==10&&m!==11)return null;
   const y=now.getFullYear();
-  // 立冬：21 世紀節氣公式 [Y×0.2422+C]−[(Y−1)/4]，C=7.438（2026 → 11/7）
+  // 節氣：21 世紀公式 [Y×0.2422+C]−[(Y−1)/4]；立冬 C=7.438（2026 → 11/7）、冬至 C=21.94（2026 → 12/22）
   const yy=y%100;
-  const ld=new Date(y,10,Math.floor(yy*0.2422+7.438)-Math.floor((yy-1)/4));
+  const jq=(mo,C)=>new Date(y,mo,Math.floor(yy*0.2422+C)-Math.floor((yy-1)/4));
   const t=todayS();
-  return{y,ld,dLd:daysBetween(t,dateS(ld)),key:'nov'+y+'-'+String(m+1).padStart(2,'0')};
+  if(m===11){
+    const xm=new Date(y,11,25),dz=jq(11,21.94),ny=new Date(y,11,31);
+    return{mon:'dec',y,xm,dz,ny,dXm:daysBetween(t,dateS(xm)),dDz:daysBetween(t,dateS(dz)),dNy:daysBetween(t,dateS(ny)),key:'dec'+y+'-12'};
+  }
+  const ld=jq(10,7.438);
+  return{mon:'nov',y,ld,dLd:daysBetween(t,dateS(ld)),key:'nov'+y+'-'+String(m+1).padStart(2,'0')};
 }
 function cdTxt(n){return n>0?`還有 ${n} 天`:n===0?'就是今天':'';}
 function renderSeason(){
   const s=seasonInfo();
   const hs=$('hdrSeason'),sb=$('seasonBanner'),fs=$('ftrSeason');
-  document.body.classList.toggle('season-nov',!!s);
+  document.body.classList.toggle('season-nov',!!s&&s.mon==='nov');
+  document.body.classList.toggle('season-dec',!!s&&s.mon==='dec');
   if(!s){if(hs)hs.innerHTML='';if(sb)sb.innerHTML='';if(fs)fs.innerHTML='';return;}
+  if(s.mon==='dec')return renderSeasonDec(s,hs,sb,fs);
   if(hs)hs.innerHTML=`<span class="hleaf" title="深秋 · 立冬 ${fmtMD(s.ld)}">🍁</span><span class="hleaf l2">🍂</span>`;
   let closed='';try{closed=localStorage.getItem('season-banner-closed')||'';}catch(e){}
   const ldTag=s.dLd<0?'已立冬':cdTxt(s.dLd);
@@ -2117,6 +2139,22 @@ function renderSeason(){
     <div class="sb-deco"><span class="sb-big">🍁</span></div>
     <button class="sb-close" onclick="closeSeason()" title="本月不再顯示">✕</button></div>`;
   if(fs)fs.innerHTML=`<div class="ftr-season-box"><span class="fs-ico">🍁🍂</span><span class="fs-q">「秋收冬藏，穩穩做好每一件事。」</span><span class="fs-note">十一月 · 深秋入冬，注意保暖、季風揚塵</span><span class="fs-ico" style="margin-left:auto">🍂🍁</span></div>`;
+}
+function renderSeasonDec(s,hs,sb,fs){
+  if(hs)hs.innerHTML=`<span class="hleaf" title="聖誕節・行憲紀念日 12/25 · 跨年 12/31">🎄</span><span class="hleaf l2 tw">✨</span>`;
+  let closed='';try{closed=localStorage.getItem('season-banner-closed')||'';}catch(e){}
+  const tag=(n,past,today)=>n<0?past:n===0?today:`還有 ${n} 天`;
+  const xmT=tag(s.dXm,'聖誕快樂 🎁','就是今天 🎅'),dzT=tag(s.dDz,'吃過湯圓了嗎','就是今天'),nyT=tag(s.dNy,'','今晚跨年 🎉');
+  const hot=n=>n>=0&&n<=3?' hot':'';
+  if(sb)sb.innerHTML=closed===s.key?'':`<div class="season-banner dec"><div class="sb-leaves"><i>❄</i><i>❅</i><i>❄</i><i>❆</i><i>❄</i></div>
+    <div class="sb-item"><span class="sb-ico">🎄</span><div><div class="sb-t">聖誕節 · 行憲紀念日 <span class="sb-cd${hot(s.dXm)}">${fmtMD(s.xm)} · ${xmT}</span></div><div class="sb-d">12/25 國定假日放假一天 · 假前收工記得斷電、收好機具、工區上鎖</div></div></div>
+    <div class="sb-sep"></div>
+    <div class="sb-item"><span class="sb-ico">🥣</span><div><div class="sb-t">冬至 <span class="sb-cd${hot(s.dDz)}">${fmtMD(s.dz)} · ${dzT}</span></div><div class="sb-d">寒流低溫 · 戶外作業注意保暖，高處與早晨濕滑小心</div></div></div>
+    <div class="sb-sep"></div>
+    <div class="sb-item"><span class="sb-ico">🎆</span><div><div class="sb-t">跨年 → ${s.y+1} 元旦 <span class="sb-cd${hot(s.dNy)}">${fmtMD(s.ny)}${nyT?' · '+nyT:''}</span></div><div class="sb-d">年底趕工不趕安全 · 1/1 元旦放假，平安迎接新的一年</div></div></div>
+    <div class="sb-deco"><span class="sb-big">🎄</span></div>
+    <button class="sb-close" onclick="closeSeason()" title="本月不再顯示">✕</button></div>`;
+  if(fs)fs.innerHTML=`<div class="ftr-season-box dec"><span class="fs-ico">🎄🎁</span><span class="fs-q">「Merry Christmas & Happy New Year！平安下班，就是最好的禮物。」</span><span class="fs-note">十二月 · 聖誕 · 行憲紀念日 · 冬至 · 跨年</span><span class="fs-ico" style="margin-left:auto">❄🎆</span></div>`;
 }
 function closeSeason(){const s=seasonInfo();try{if(s)localStorage.setItem('season-banner-closed',s.key);}catch(e){}const sb=$('seasonBanner');if(sb)sb.innerHTML='';}
 function renderFooter(){
