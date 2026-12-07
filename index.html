@@ -1460,7 +1460,7 @@ const DEFAULT_SCOPES=[
   {supplier:'LeBay',     sr:'PRJ-SEC-2025-1332',scope:'Beach cleanup event',                                                status:'Complete'},
 ];
 function makeDefault(){return{hiddenTabs:[],vessels:[],contacts:[],eventTypes:JSON.parse(JSON.stringify(DEFAULT_EVENT_TYPES)),
-  parts:[{key:'bulletin',icon:'📢',title:'公告欄'},{key:'tracker',icon:'📋',title:'追蹤事項'},{key:'documents',icon:'📑',title:'紙本文件紀錄'},{key:'envscope',icon:'🧭',title:'環保委外項目'},{key:'links',icon:'🔗',title:'系統連結'},{key:'schedule',icon:'📅',title:'班表'},{key:'events',icon:'⭐',title:'重點活動'},{key:'contacts',icon:'📇',title:'聯絡人'}],
+  parts:[{key:'bulletin',icon:'📢',title:'公告欄'},{key:'tracker',icon:'📋',title:'追蹤事項'},{key:'weekly',icon:'📧',title:'週報設定'},{key:'documents',icon:'📑',title:'紙本文件紀錄'},{key:'envscope',icon:'🧭',title:'環保委外項目'},{key:'links',icon:'🔗',title:'系統連結'},{key:'schedule',icon:'📅',title:'班表'},{key:'events',icon:'⭐',title:'重點活動'},{key:'contacts',icon:'📇',title:'聯絡人'}],
   bulletins:[{id:gid(),text:'<b>歡迎使用 Environmental E-System！</b><br>本系統用於管理環保相關工具連結、追蹤事項及公告。',date:todayS()}],
   tasks:[],documents:DEFAULT_DOCS.map(d=>({...d,id:gid()})),docLastUpdated:'',docNotes:'',
   sections:[],schedule:[{url:'',label:'班表 1'},{url:'',label:'班表 2'}],scheduleData:{},schMonths:['2026-03','2026-04']
@@ -1862,7 +1862,7 @@ function fixData(){
   if(!D.rosterData)D.rosterData={};
   if(!D.archivedBulletins)D.archivedBulletins=[];
   if(!D.events)D.events=[];
-  if(!D.otRecords)D.otRecords={};if(!D.leaveRecords)D.leaveRecords={};if(!D.parts)D.parts=makeDefault().parts;if(!D.parts.find(p=>p.key==='documents'))D.parts.splice(2,0,{key:'documents',icon:'📑',title:'紙本文件紀錄'});if(!D.parts.find(p=>p.key==='events'))D.parts.push({key:'events',icon:'⭐',title:'重點活動'});if(!D.contacts)D.contacts=[];ctMigratePhone();if(!D.parts.find(p=>p.key==='contacts'))D.parts.push({key:'contacts',icon:'📇',title:'聯絡人'});if(!D.parts.find(p=>p.key==='envscope')){const di=D.parts.findIndex(p=>p.key==='documents');D.parts.splice(di<0?D.parts.length:di+1,0,{key:'envscope',icon:'🧭',title:'環保委外項目'});}if(!D.envScopes)D.envScopes=[];if(!D.archivedScopes)D.archivedScopes=[];if(!D.envScopeSeeded&&!D.envScopes.length&&!D.archivedScopes.length){D.envScopes=DEFAULT_SCOPES.map(s=>({...s,id:gid(),note:''}));D.envScopeSeeded=1;}D.parts=D.parts.filter(p=>p.key!=='vessels');if(!D.vessels)D.vessels=[];if(!D.schedule)D.schedule=[{url:'',label:'班表 1'},{url:'',label:'班表 2'}];if(!D.documents)D.documents=[];if(!D.docNotes)D.docNotes='';if(!D.docLastUpdated)D.docLastUpdated='';if(!D.scheduleData)D.scheduleData={};if(!D.schMonths||!D.schMonths.length)D.schMonths=[todayS().slice(0,7)];if(D.documents.length===0&&!D.docLastUpdated)D.documents=DEFAULT_DOCS.map(d=>({...d,id:gid()}));seedSchedule();}
+  if(!D.otRecords)D.otRecords={};if(!D.leaveRecords)D.leaveRecords={};if(!D.parts)D.parts=makeDefault().parts;if(!D.parts.find(p=>p.key==='documents'))D.parts.splice(2,0,{key:'documents',icon:'📑',title:'紙本文件紀錄'});if(!D.parts.find(p=>p.key==='events'))D.parts.push({key:'events',icon:'⭐',title:'重點活動'});if(!D.contacts)D.contacts=[];ctMigratePhone();if(!D.parts.find(p=>p.key==='contacts'))D.parts.push({key:'contacts',icon:'📇',title:'聯絡人'});if(!D.parts.find(p=>p.key==='envscope')){const di=D.parts.findIndex(p=>p.key==='documents');D.parts.splice(di<0?D.parts.length:di+1,0,{key:'envscope',icon:'🧭',title:'環保委外項目'});}if(!D.envScopes)D.envScopes=[];if(!D.archivedScopes)D.archivedScopes=[];if(!D.envScopeSeeded&&!D.envScopes.length&&!D.archivedScopes.length){D.envScopes=DEFAULT_SCOPES.map(s=>({...s,id:gid(),note:''}));D.envScopeSeeded=1;}if(!D.parts.find(p=>p.key==='weekly')){const ti=D.parts.findIndex(p=>p.key==='tracker');D.parts.splice(ti<0?D.parts.length:ti+1,0,{key:'weekly',icon:'📧',title:'週報設定'});}D.parts=D.parts.filter(p=>p.key!=='vessels');if(!D.vessels)D.vessels=[];if(!D.schedule)D.schedule=[{url:'',label:'班表 1'},{url:'',label:'班表 2'}];if(!D.documents)D.documents=[];if(!D.docNotes)D.docNotes='';if(!D.docLastUpdated)D.docLastUpdated='';if(!D.scheduleData)D.scheduleData={};if(!D.schMonths||!D.schMonths.length)D.schMonths=[todayS().slice(0,7)];if(D.documents.length===0&&!D.docLastUpdated)D.documents=DEFAULT_DOCS.map(d=>({...d,id:gid()}));seedSchedule();}
 
 function seedSchedule(){
   if(!D.scheduleData)D.scheduleData={};
@@ -2162,7 +2162,7 @@ function renderFooter(){
   const ld=$('ftrLoaded');if(ld)ld.textContent=`${dateS(LOADED_AT)} ${String(LOADED_AT.getHours()).padStart(2,'0')}:${String(LOADED_AT.getMinutes()).padStart(2,'0')}`;
   const ul=$('ftrLinks');if(!ul)return;
   const hidden=D.hiddenTabs||[];let h='';
-  (D.parts||[]).forEach(p=>{if(!isEditor&&hidden.includes(p.key))return;h+=`<li><button onclick="switchTab('${p.key}');window.scrollTo({top:0,behavior:'smooth'})">${p.icon} ${esc(p.title)}</button></li>`;});
+  (D.parts||[]).forEach(p=>{if(!isEditor&&(hidden.includes(p.key)||p.key==='weekly'))return;h+=`<li><button onclick="switchTab('${p.key}');window.scrollTo({top:0,behavior:'smooth'})">${p.icon} ${esc(p.title)}</button></li>`;});
   h+=`<li><button onclick="openGS()">🔍 全站搜尋 <span style="font-size:11px;opacity:.6">Ctrl+K</span></button></li>`;
   if(!isEditor)h+=`<li><button onclick="showLogin()">🔑 編輯者登入</button></li>`;
   ul.innerHTML=h;
@@ -2219,7 +2219,7 @@ document.addEventListener('keydown',e=>{
 
 // ═══ Render ═══
 function renderAll(){renderAuth();renderTabs();if(D.schMonths&&D.schMonths.length&&!D.schMonths.includes(schViewMonth))schViewMonth=D.schMonths[0];renderTab();try{renderChrome();}catch(e){console.warn('renderChrome:',e);}}
-function renderTabs(){let h='';const hidden=D.hiddenTabs||[];D.parts.forEach(p=>{if(!isEditor&&hidden.includes(p.key))return;const isActive=activeTab===p.key,isEditing=editingTabKey===p.key;
+function renderTabs(){let h='';const hidden=D.hiddenTabs||[];D.parts.forEach(p=>{if(!isEditor&&(hidden.includes(p.key)||p.key==='weekly'))return;const isActive=activeTab===p.key,isEditing=editingTabKey===p.key;
   if(isEditing)h+=`<div class="tab-edit-wrap"><span>${p.icon}</span><input id="tabEditIn" value="${esc(p.title)}" onkeydown="if(event.key==='Enter')cfmTabEdit();if(event.key==='Escape')canTabEdit()"><button class="icon-btn sm success" onclick="cfmTabEdit()">${SV.check}</button><button class="icon-btn sm" onclick="canTabEdit()">${SV.x}</button></div>`;
   else h+=`<button class="main-tab ${isActive?'active':''}${(!isEditor&&hidden.includes(p.key))?" opacity:.4":''}" onclick="switchTab('${p.key}')">${p.icon} ${esc(p.title)}${isActive&&isEditor?`<span class="tab-edit-btn" onclick="event.stopPropagation();startTabEdit('${p.key}')">✏️</span><span class="tab-edit-btn" onclick="event.stopPropagation();toggleHideTab('${p.key}')" title="${hidden.includes(p.key)?'顯示':'隱藏'}頁籤">${hidden.includes(p.key)?'👁':'🚫'}</span>`:''}</button>`;});
   if(!isEditor)h+=`<button class="btn-login-tiny" onclick="showLogin()" style="margin-left:auto">🔑</button>`;
@@ -2230,9 +2230,13 @@ function canTabEdit(){editingTabKey=null;renderTabs();}
 // due：'over'＝只看逾期、'soon'＝只看三天內到期（資訊列統計點進來用）；一般切頁籤會清掉
 function switchTab(k,due){activeTab=k;trkDue=due||'';if(trkDue)trkFilter='All';renderTabs();renderTab();}
 function renderTab(){window.renderTab=renderTab;window.activeTab=activeTab;let h='';
+  // 週報設定頁籤：把 #mMailCfg 搬進頁面顯示；重繪前先搬回 body，避免 innerHTML 把它清掉（表單內容會保留）
+  const mc=$('mMailCfg'),wasWeekly=!!(mc&&mc.classList.contains('as-page')&&!mc.classList.contains('hidden'));
+  if(mc&&mc.parentNode!==document.body)document.body.appendChild(mc);
+  if(activeTab!=='weekly'&&mc&&mc.classList.contains('as-page')){mc.classList.remove('as-page');mc.classList.add('hidden');}
   // (listener wiring below)
-  if(activeTab==='bulletin')h=renderBulHTML();else if(activeTab==='tracker')h=renderTrkHTML();else if(activeTab==='documents')h=renderDocHTML();else if(activeTab==='envscope')h=renderScopeHTML();else if(activeTab==='links')h=renderLinksHTML();else if(activeTab==='schedule')h=renderSchHTML();else if(activeTab==='events')h=renderEventsHTML();else if(activeTab==='contacts')h=renderContactsHTML();
-  $('tabContent').innerHTML=h;try{initDrag();}catch(e){}if(eSecId){const inp=$('rn_'+eSecId);if(inp){inp.focus();inp.select();}}(D.sections||[]).forEach(s=>{if(openSec[s.id]===undefined)openSec[s.id]=true;});try{renderInfoBar();}catch(e){}}
+  if(activeTab==='bulletin')h=renderBulHTML();else if(activeTab==='tracker')h=renderTrkHTML();else if(activeTab==='documents')h=renderDocHTML();else if(activeTab==='envscope')h=renderScopeHTML();else if(activeTab==='links')h=renderLinksHTML();else if(activeTab==='schedule')h=renderSchHTML();else if(activeTab==='events')h=renderEventsHTML();else if(activeTab==='contacts')h=renderContactsHTML();else if(activeTab==='weekly')h='<div id="weeklyHost"></div>';
+  $('tabContent').innerHTML=h;if(activeTab==='weekly'&&mc){$('weeklyHost').appendChild(mc);mc.classList.add('as-page');mc.classList.remove('hidden');if(!wasWeekly)loadMailCfgPage();}try{initDrag();}catch(e){}if(eSecId){const inp=$('rn_'+eSecId);if(inp){inp.focus();inp.select();}}(D.sections||[]).forEach(s=>{if(openSec[s.id]===undefined)openSec[s.id]=true;});try{renderInfoBar();}catch(e){}}
 
 // ═══ 1 BULLETIN ═══
 function renderBulHTML(){
@@ -2310,7 +2314,6 @@ function renderTrkHTML(){
   h+=`<label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--muted);white-space:nowrap;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card2);user-select:none"><input type="checkbox" onchange="showDone=this.checked;renderTab()" ${showDone?'checked':''} style="width:15px;height:15px;accent-color:var(--accent);cursor:pointer"> 顯示已完成 <span style="font-size:11px;background:var(--bg2);padding:1px 6px;border-radius:10px">${doneCount}</span></label>`;
   if(isEditor)h+=`<button onclick="openTrkM()" title="新增追蹤事項" style="padding:6px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.2s" onmouseover="this.style.opacity='.88'" onmouseout="this.style.opacity='1'">＋ 新增追蹤事項</button>`;
   if(isEditor)h+=`<button onclick="sendTrkEmail()" style="padding:6px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-light);color:var(--accent2);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:.2s" onmouseover="this.style.background='var(--accent)';this.style.color='#fff'" onmouseout="this.style.background='var(--accent-light)';this.style.color='var(--accent2)'">📧 寄出追蹤摘要</button>`;
-  if(isEditor)h+=`<button onclick="showMailCfgM()" title="ENV WEEKLY REPORT：收件者、開頭文字、現場照片、KPI 圖（依設定的星期／時間自動寄出）" style="padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card2);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:.2s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent2)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">📧 週報設定</button>`;
   h+='</div>';
   if(trkDue){const red=trkDue==='over';h+=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:600;border:1px solid ${red?'#fca5a5':'#fcd34d'};background:${red?'#fef2f2':'#fffbeb'};color:${red?'#b91c1c':'#b45309'}">${red?'⚠️ 只顯示已逾期項目':'🔶 只顯示三天內到期項目'}（${filtered.length} 筆）<button onclick="trkDue='';renderTab()" style="margin-left:auto;padding:3px 10px;border-radius:6px;border:1px solid currentColor;background:#fff;color:inherit;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">✕ 顯示全部</button></div>`;}
   h+=`<table class="tracker-table"><thead><tr><th style="width:32px"></th><th>事項</th><th>負責人</th><th>完成期限</th>${isEditor?'<th style="width:100px"></th>':''}</tr></thead><tbody id="trkBody">`;
@@ -3685,13 +3688,13 @@ function fillMailCfgForm(c){
   $('mcLastSent').innerHTML='上次寄出：'+esc(ls)+
     (c.autoSkip?'<div style="color:var(--accent2);font-weight:600;margin-top:3px">✅ '+esc(c.autoSkip)+'，'+esc(c.scheduleZh||mcSchedText(c.sendDay||1,c.sendHour!=null?c.sendHour:9))+' 的排程會自動略過，不會重複寄一封</div>':'');
 }
-async function showMailCfgM(){
-  $('mMailCfg').classList.remove('hidden');
+function showMailCfgM(){const em=$('mTrkEmail');if(em)em.classList.add('hidden');switchTab('weekly');window.scrollTo({top:0,behavior:'smooth'});}
+async function loadMailCfgPage(){
   mcSchedSync();
   setMailCfgStatus('讀取雲端設定中…');
   const c=await loadMailCfg();
   if(c){fillMailCfgForm(c);setMailCfgStatus(c.saved?'已載入雲端設定':'尚未儲存過，目前顯示的是預設值，請確認後按「儲存設定」');normalizeMcPhotos();}
-  else setMailCfgStatus('⚠️ 無法讀取週報設定：'+(_mailCfgErr||'GAS 無回應')+'。這通常是 Google 端暫時性問題，請關閉視窗後再開一次；若一直失敗，請確認 GAS 已部署含週報模組的版本','err');
+  else setMailCfgStatus('⚠️ 無法讀取週報設定：'+(_mailCfgErr||'GAS 無回應')+'。這通常是 Google 端暫時性問題，請切換到其他頁籤後再回來一次；若一直失敗，請確認 GAS 已部署含週報模組的版本','err');
   loadMailLog();
 }
 // ── 寄送紀錄 ──
@@ -4989,7 +4992,7 @@ function hideLoad(){const s=$('loadingScreen');if(!s)return;s.classList.add('fad
   }
 
   // 讀取週報設定（給「寄出追蹤摘要」預覽用）；網址帶 ?weekly=1（週五提醒信的按鈕）時直接開啟週報設定
-  loadMailCfg().then(()=>{try{if(new URLSearchParams(location.search).get('weekly')){switchTab('tracker');setTimeout(showMailCfgM,300);}}catch(e){}});
+  loadMailCfg().then(()=>{try{if(new URLSearchParams(location.search).get('weekly')){showMailCfgM();}}catch(e){}});
   // Fetch NCR immediately after page loads
   if(NCR_URL){fetchNcrExpiring().then(r=>{try{_ncrCache=r;if(activeTab==='bulletin')renderTab();renderInfoBar();}catch(e){console.error('NCR renderTab error:',e);}}).catch(e=>console.warn('NCR fetch error:',e));}
 
@@ -5154,8 +5157,13 @@ function hideLoad(){const s=$('loadingScreen');if(!s)return;s.classList.add('fad
 .mc-tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}.mc-tag.ok{background:rgba(0,176,80,.12);color:#00703a}.mc-tag.err{background:rgba(204,53,39,.12);color:#cc3527}.mc-tag.warn{background:rgba(217,154,11,.14);color:#8a6000}.mc-tag.gray{background:var(--card2);color:var(--muted)}
 .mc-bounce{margin-top:4px;padding:6px 8px;border-radius:8px;background:rgba(217,154,11,.1);border-left:3px solid #d99a0b;color:#8a6000;font-size:11px;line-height:1.6;word-break:break-all}
 .mc-log-wrap{max-height:320px;overflow:auto;border:1px solid var(--border);border-radius:10px;background:var(--card)}
+/* 週報設定頁籤：同一塊表單以頁面方式顯示（不是彈出視窗） */
+#mMailCfg.as-page{position:static;inset:auto;z-index:auto;display:block;background:none;backdrop-filter:none;animation:none;padding:0}
+#mMailCfg.as-page.hidden{display:none}
+#mMailCfg.as-page .modal-box{width:100%!important;max-width:none;max-height:none;overflow:visible;animation:none;border-radius:var(--r-lg);box-shadow:0 1px 3px rgba(10,41,66,.08)}
+#mMailCfg.as-page .modal-title{position:static}
 </style>
-<div class="modal-overlay hidden" id="mMailCfg" onclick="if(event.target===this)this.classList.add('hidden')"><div class="modal-box" style="width:min(860px,95vw)" onclick="event.stopPropagation()">
+<div class="modal-overlay hidden" id="mMailCfg" onclick="if(event.target===this&&!this.classList.contains('as-page'))this.classList.add('hidden')"><div class="modal-box" style="width:min(860px,95vw)" onclick="event.stopPropagation()">
   <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>📧 環保部門週報設定 <small style="font-weight:500;color:var(--muted);font-size:12px">ENV WEEKLY REPORT</small></span><span id="mcLastSent" style="font-size:11px;color:var(--muted);font-weight:500"></span></div>
   <div class="modal-form" style="gap:12px">
     <div style="padding:10px 14px;border-radius:10px;background:var(--accent-light);border:1px solid rgba(22,163,74,.2);font-size:12px;color:var(--text2);line-height:1.7">
@@ -5233,7 +5241,6 @@ function hideLoad(){const s=$('loadingScreen');if(!s)return;s.classList.add('fad
       <button class="btn-secondary" onclick="testAlertMail()" title="寄一封樣本「寄送失敗」通知，確認週報寄不出去時收得到警示">⚠️ 測試失敗通知</button>
     </div>
     <div class="modal-actions">
-      <button class="btn-secondary" onclick="$('mMailCfg').classList.add('hidden')">關閉</button>
       <button class="btn-secondary" onclick="sendTrackerMailNow(false)" title="會先儲存設定，再立刻寄給收件者">📤 立即寄出週報</button>
       <button class="btn-primary" onclick="saveMailCfg()">☁️ 儲存設定</button>
     </div>
