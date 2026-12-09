@@ -1487,6 +1487,8 @@ function StatsTab({ records, onFilterClick, issuerRoles, onSaveRoles, itemOption
   const [roles, setRoles] = useState(issuerRoles || {});
   const [dirty, setDirty] = useState(false);
   const [savingRoles, setSavingRoles] = useState(false);
+  const [areaSel, setAreaSel] = useState('all'); // 'all'＝總計，其餘＝工區名稱
+  const areaList = [...new Set(records.map(r => r.area || '（未填）'))].sort();
 
   const ROLES = {
     A: { label:'A 經辦員', color:'#0ea5e9', bg:'rgba(14,165,233,.1)', border:'rgba(14,165,233,.3)' },
@@ -1603,6 +1605,7 @@ function StatsTab({ records, onFilterClick, issuerRoles, onSaveRoles, itemOption
   // 篩選紀錄
   const filtered = records.filter(r =>
     inScope(r, scope) &&
+    (areaSel === 'all' || (r.area || '（未填）') === areaSel) &&
     (!dateFrom || r.date >= dateFrom) &&
     (!dateTo   || r.date <= dateTo)
   );
@@ -1674,6 +1677,15 @@ function StatsTab({ records, onFilterClick, issuerRoles, onSaveRoles, itemOption
           🧾 第 {p.no} 期：{p.from ? `${p.from} 之後` : '最早'} ～ {p.to}　結算於 {String(p.closedAt||'').slice(0,10)}　當時 {p.total} 張 / {p.defects} 件{p.u ? ` / U 值 ${p.u}` : ''}
         </div>
       ); })()}
+
+      {/* 工區切換：總計 / 各工區 */}
+      <div className="filter-bar period-bar">
+        <span className="filter-label">工區</span>
+        <button onClick={()=>setAreaSel('all')} className={`chip${areaSel==='all'?' active':''}`}>📊 總計</button>
+        {areaList.map(a=>(
+          <button key={a} onClick={()=>setAreaSel(a)} className={`chip${areaSel===a?' active':''}`}>{a}</button>
+        ))}
+      </div>
 
       {/* 日期篩選 */}
       <div className="filter-bar period-bar">
