@@ -60,7 +60,7 @@ function doGet(e) {
     var dg;
     try {
       if (q.key !== TEST_KEY) throw new Error('unauthorized');
-      if (notifyTo_().indexOf(String(q.to || '')) < 0) throw new Error('收件人不在通知名單內');
+      if (notifyTo_().indexOf(String(q.to || '')) < 0 && String(q.to || '') !== DIGEST_TEST_TO) throw new Error('收件人不在通知名單內');
       dg = digestRun_({ previewTo: String(q.to), asContractor: String(q.co || '') });
     } catch (err) { dg = { ok: false, error: String(err && err.message || err) }; }
     return ContentService.createTextOutput(JSON.stringify(dg)).setMimeType(ContentService.MimeType.JSON);
@@ -810,6 +810,28 @@ function dailyDigest() {
  * opt.previewTo：只寄給這個信箱預覽（不寄承包商、不清佇列）；佇列空的話拿最近幾筆紀錄示範。
  * opt.asContractor：預覽承包商收到的版本（填承包商名稱，或 '1'＝挑第一家）。
  */
+/** NMDC（含「安達希 NMDC」）是業主不是包商 */
+function isNmdc_(s) { s = String(s || ''); return !s.trim() || /NMDC/i.test(s) || /安達希/.test(s); }
+/** 名稱比對：有中文就比中文字（「金泰TIPL」＝「金泰 TIPL」），沒有就比英數字 */
+function conNorm_(s) {
+  s = String(s || '');
+  var zh = s.replace(/[^㐀-鿿]/g, '');
+  return zh || s.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+/** 對到主系統設定裡的包商名稱（優先用有填信箱的那份名稱）；對不到就回原名稱 */
+function conKey_(name, keys) {
+  if (isNmdc_(name)) return '';
+  var n = conNorm_(name);
+  return keys.filter(function (k) { return conNorm_(k) === n; })[0] || String(name).trim();
+}
+/** 這筆要寄給哪家包商：承包商欄不是 NMDC 就用它；NMDC 開的單改看權責單位；都是 NMDC 就不寄 */
+function conOf_(x, keys) {
+  var c = String(x.contractor || '').trim();
+  if (!isNmdc_(c)) return conKey_(c, keys);
+  var a = String(x.actionBy || '').trim();
+  return isNmdc_(a) ? '' : conKey_(a, keys);
+}
+
 function digestRun_(opt) {
   opt = opt || {};
   var props = PropertiesService.getScriptProperties();
@@ -820,9 +842,18 @@ function digestRun_(opt) {
   var byId = {};
   recs.forEach(function (x) { byId[x.id] = x; });
   var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+  var emailKeys = Object.keys(cfg.contractorEmails || {});
 
   var events = q;
-  if (opt.previewTo && !events.length) {   // 預覽：佇列是空的就拿最近 4 筆示範
+  if (opt.previewTo && opt.asContractor && opt.asContractor !== '1') {
+    // 預覽某家包商的版本：拿那家最近 4 筆紀錄示範
+    var want = conKey_(opt.asContractor, emailKeys);
+    if (!want) throw new Error('找不到包商 ' + opt.asContractor + '（NMDC 不寄）');
+    events = recs.filter(function (x) { return conOf_(x, emailKeys) === want; }).slice(-4)
+      .map(function (x, i) { return { t: i % 2 ? 'x' : 'n', id: x.id, s: x.source === 'contractor' ? 'c' : 'wt', b: '' }; });
+    if (!events.length) throw new Error(want + ' 目前沒有任何紀錄可以示範');
+    opt.asContractor = want;
+  } else if (opt.previewTo && !events.length) {   // 預覽：佇列是空的就拿最近 4 筆示範
     events = recs.slice(-4).map(function (x, i) { return { t: i % 2 ? 'x' : 'n', id: x.id, s: x.source === 'contractor' ? 'c' : 'wt', b: '' }; });
   }
   // 同一筆有「新增」就列在新增（顯示目前狀態，當天結案的也看得到），只有結案的列在結案
@@ -853,7 +884,7 @@ function digestRun_(opt) {
   var notify = notifyTo_();
   var cons = {};
   added.concat(closed).forEach(function (it) {
-    var c = String(it.rec.contractor || '').trim();
+    var c = conOf_(it.rec, emailKeys);   // NMDC 不是包商，不寄；NMDC 開的單看權責單位
     if (c) (cons[c] = cons[c] || { added: [], closed: [] })[added.indexOf(it) >= 0 ? 'added' : 'closed'].push(it);
   });
 
