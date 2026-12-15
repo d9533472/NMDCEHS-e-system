@@ -56,6 +56,15 @@ function doGet(e) {
     } catch (err) { pv = { ok: false, error: String(err && err.message || err) }; }
     return ContentService.createTextOutput(JSON.stringify(pv)).setMimeType(ContentService.MimeType.JSON);
   }
+  if (q.act === 'digesttest') {
+    var dg;
+    try {
+      if (q.key !== TEST_KEY) throw new Error('unauthorized');
+      if (notifyTo_().indexOf(String(q.to || '')) < 0) throw new Error('收件人不在通知名單內');
+      dg = digestRun_({ previewTo: String(q.to), asContractor: String(q.co || '') });
+    } catch (err) { dg = { ok: false, error: String(err && err.message || err) }; }
+    return ContentService.createTextOutput(JSON.stringify(dg)).setMimeType(ContentService.MimeType.JSON);
+  }
   if (q.act === 'testmail') {
     var out;
     try {
@@ -192,8 +201,9 @@ function cSubmit(p) {
       lock.releaseLock();
     }
 
-    var mailed = notify_(rec, blobs, after);
-    return { ok: true, id: rec.id, photoCount: blobs.length, afterCount: after.length, mailed: mailed,
+    // 通知信改成每天 16:30 彙整一封（dailyDigest），這裡只排進佇列
+    queue_('n', rec.id, 'c');
+    return { ok: true, id: rec.id, photoCount: blobs.length, afterCount: after.length, queued: true,
       targetDate: rec.targetDate, closed: rec.status === 'Closed' };
   } catch (err) {
     return { ok: false, error: String(err.message || err) };
@@ -318,24 +328,9 @@ function cClose(p) {
       lock.releaseLock();
     }
 
-    // 通知信：沿用承包商回報的版面，標成「補件結案」
-    var r = {
-      id: rec.id, date: ymdOf_(rec.date), time: hmOf_(rec.time), reporter: String(rec.reporter || ''),
-      contractor: con, hazard: String(rec.hazard || ''), obsZh: rec.obsZh, obsEn: rec.obsEn, recZh: rec.recZh, recEn: rec.recEn,
-      targetDate: ymdOf_(rec.targetDate), status: 'Closed', closeOutDate: today
-    };
-    var before = [];
-    try {
-      readSheet_(SpreadsheetApp.openById(SS_ID), 'Photos').filter(function (x) { return x.recordId === rec.id && x.kind === 'before'; })
-        .slice(0, MAX_PHOTOS).forEach(function (x) { before.push(DriveApp.getFileById(x.fileId).getBlob()); });
-    } catch (e) { }
-    var mailed = false;
-    try {
-      var m = buildMail_(r, before, after, { closer: who });
-      MailApp.sendEmail(withCc_({ to: notifyTo_().join(','), subject: m.subject, htmlBody: m.html, body: m.text, inlineImages: m.inline, name: 'NMDC HSE 承包商回報' }, con));
-      mailed = true;
-    } catch (e) { console.error('close notify failed: ' + (e && e.message || e)); }
-    return { ok: true, id: rec.id, afterCount: after.length, closeOutDate: today, mailed: mailed };
+    // 結案通知排進每日 16:30 彙整
+    queue_('x', rec.id, 'c', who);
+    return { ok: true, id: rec.id, afterCount: after.length, closeOutDate: today, queued: true };
   } catch (err) {
     return { ok: false, error: String(err.message || err) };
   }
@@ -370,6 +365,14 @@ function notify_(rec, blobs, after) {
  * close＝主系統貼了改善後照片而結案，另寄一封結案信。兩種信都附改善前＋改善後照片。
  */
 function wtNotify_(id, close) {
+  // 2026-12 起不再即時寄信：排進每日 16:30 彙整（dailyDigest）
+  if (!id) throw new Error('缺少紀錄 id');
+  queue_(close ? 'x' : 'n', id, 'wt');
+  return { ok: true, queued: true, id: id };
+}
+
+/** 舊的即時通知（保留給需要時手動用） */
+function wtNotifyNow_(id, close) {
   var cache = CacheService.getScriptCache(), ck = 'wtmail_' + (close ? 'close_' : '') + id;
   if (cache.get(ck)) return { ok: true, skipped: 'already sent' };
   var ss = SpreadsheetApp.openById(SS_ID);
@@ -769,3 +772,230 @@ function buildOverdueMail_(con, list, photos, today, preview) {
   return { subject: subject, html: html, text: text, inline: inline };
 }
 
+
+
+/* ============================ 每日 16:30 彙整 ============================ */
+/*
+ * 巡查新增／巡查結案（主系統 ?act=wtnotify）、承包商回報、承包商補件結案，
+ * 不再每筆寄一封，而是排進佇列（指令碼屬性 DIGEST_Q），每天 16:30 由觸發器跑 dailyDigest 寄：
+ *  - 一封完整彙整給通知名單（notifyTo_）
+ *  - 當天有項目的承包商（主系統設定裡有填信箱的），各收一封只含自己項目的彙整
+ * 當天沒有新項目就不寄。佇列只在寄成功後才清掉，寄失敗下次會再寄。
+ */
+var DQ = 'DIGEST_Q';
+var DIGEST_TEST_TO = 'paultong.ehs@gmail.com';   // testDigest 預覽信寄到這裡
+
+/** t：n＝新增、x＝結案；src：wt＝主系統巡查、c＝承包商；by：結案的承包商填報人 */
+function queue_(t, id, src, by) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var p = PropertiesService.getScriptProperties(), q = [];
+    try { q = JSON.parse(p.getProperty(DQ) || '[]'); } catch (e) { q = []; }
+    if (!q.some(function (x) { return x.t === t && x.id === id; })) {
+      q.push({ t: t, id: id, s: src, b: by || '', at: stamp_(new Date()) });
+      p.setProperty(DQ, JSON.stringify(q));
+    }
+  } finally { lock.releaseLock(); }
+}
+
+/** 觸發器每天 16:30 跑這個 */
+function dailyDigest() {
+  var r = digestRun_({});
+  console.log(JSON.stringify(r));
+  return r;
+}
+
+/**
+ * opt.previewTo：只寄給這個信箱預覽（不寄承包商、不清佇列）；佇列空的話拿最近幾筆紀錄示範。
+ * opt.asContractor：預覽承包商收到的版本（填承包商名稱，或 '1'＝挑第一家）。
+ */
+function digestRun_(opt) {
+  opt = opt || {};
+  var props = PropertiesService.getScriptProperties();
+  var q = [];
+  try { q = JSON.parse(props.getProperty(DQ) || '[]'); } catch (e) { q = []; }
+  var ss = SpreadsheetApp.openById(SS_ID), cfg = fullCfg_(ss);
+  var recs = readSheet_(ss, 'Records'), photos = readSheet_(ss, 'Photos');
+  var byId = {};
+  recs.forEach(function (x) { byId[x.id] = x; });
+  var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+
+  var events = q;
+  if (opt.previewTo && !events.length) {   // 預覽：佇列是空的就拿最近 4 筆示範
+    events = recs.slice(-4).map(function (x, i) { return { t: i % 2 ? 'x' : 'n', id: x.id, s: x.source === 'contractor' ? 'c' : 'wt', b: '' }; });
+  }
+  // 同一筆有「新增」就列在新增（顯示目前狀態，當天結案的也看得到），只有結案的列在結案
+  var seen = {}, added = [], closed = [];
+  events.forEach(function (e) {
+    var rec = byId[e.id];
+    if (!rec || seen[e.id + e.t]) return;
+    seen[e.id + e.t] = 1;
+    var it = { rec: rec, src: e.s, by: e.b };
+    if (e.t === 'n') added.push(it);
+    else closed.push(it);
+  });
+  var newIds = {};
+  added.forEach(function (it) { newIds[it.rec.id] = 1; });
+  closed = closed.filter(function (it) { return !newIds[it.rec.id]; });
+  if (!added.length && !closed.length) {
+    if (!opt.previewTo && q.length) props.deleteProperty(DQ);   // 佇列裡的紀錄都被刪掉了
+    return { ok: true, skipped: 'nothing new' };
+  }
+
+  var sent = [];
+  var send = function (to, cc, m) {
+    var o = { to: to, subject: m.subject, htmlBody: m.html, body: m.text, inlineImages: m.inline, name: 'NMDC HSE 每日彙整' };
+    if (cc) o.cc = cc;
+    MailApp.sendEmail(o);
+    sent.push({ to: to, items: m.n });
+  };
+  var notify = notifyTo_();
+  var cons = {};
+  added.concat(closed).forEach(function (it) {
+    var c = String(it.rec.contractor || '').trim();
+    if (c) (cons[c] = cons[c] || { added: [], closed: [] })[added.indexOf(it) >= 0 ? 'added' : 'closed'].push(it);
+  });
+
+  if (opt.previewTo) {
+    var pc = opt.asContractor === '1' ? Object.keys(cons)[0] : opt.asContractor;
+    if (pc && cons[pc]) send(opt.previewTo, '', buildDigest_(cons[pc].added, cons[pc].closed, photos, today, { contractor: pc, preview: true }));
+    else send(opt.previewTo, '', buildDigest_(added, closed, photos, today, { preview: true }));
+    return { ok: true, preview: true, sent: sent, added: added.length, closed: closed.length };
+  }
+
+  // 1) 內部完整彙整
+  send(notify.join(','), '', buildDigest_(added, closed, photos, today, {}));
+  // 2) 各承包商只收自己的（主系統設定有填信箱才寄；跟通知名單重複的信箱略過）
+  var emails = cfg.contractorEmails || {}, lower = notify.map(function (x) { return x.toLowerCase(); }), noMail = [];
+  Object.keys(cons).forEach(function (c) {
+    var to = mails_(emails[c]).filter(function (x) { return lower.indexOf(x.toLowerCase()) < 0; });
+    if (!to.length) { noMail.push(c); return; }
+    try { send(to.join(','), '', buildDigest_(cons[c].added, cons[c].closed, photos, today, { contractor: c })); }
+    catch (e) { console.error('contractor digest failed ' + c + ': ' + (e && e.message || e)); }
+  });
+
+  // 寄成功才把這次處理過的清掉；寄信期間新排進來的保留到下一次
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var now = [];
+    try { now = JSON.parse(props.getProperty(DQ) || '[]'); } catch (e) { now = []; }
+    var done = {};
+    q.forEach(function (x) { done[x.t + x.id] = 1; });
+    now = now.filter(function (x) { return !done[x.t + x.id]; });
+    if (now.length) props.setProperty(DQ, JSON.stringify(now)); else props.deleteProperty(DQ);
+    props.setProperty('DIGEST_LAST', stamp_(new Date()) + '｜新增 ' + added.length + '・結案 ' + closed.length);
+  } finally { lock.releaseLock(); }
+  return { ok: true, added: added.length, closed: closed.length, sent: sent, noEmail: noMail };
+}
+
+/** 縮圖：用 Drive 產生的小圖，整封信不會太大；拿不到就不放 */
+function thumb_(fileId) {
+  try { var t = DriveApp.getFileById(fileId).getThumbnail(); return t && t.getBytes().length ? t : null; } catch (e) { return null; }
+}
+
+/** opt.contractor：承包商版（只有自己的項目、按鈕開待改善清單、不放內部欄位）；opt.preview：測試標示 */
+function buildDigest_(added, closed, photos, today, opt) {
+  var F = "font-family:'Microsoft JhengHei','PingFang TC','Noto Sans TC',Arial,sans-serif;";
+  var inline = { logo: Utilities.newBlob(Utilities.base64Decode(LOGO_B64), 'image/png', 'nmdc.png') };
+  var con = opt.contractor || '', k = 0;
+  var pic = function (recId, kind, label) {
+    var ph = photos.filter(function (p) { return p.recordId === recId && p.kind === kind; })[0];
+    var b = ph && thumb_(ph.fileId);
+    if (!b) return '';
+    var key = 'i' + (k++);
+    inline[key] = b;
+    return '<td width="112" valign="top" style="padding-left:10px">' +
+      '<div style="' + F + 'font-size:10px;font-weight:800;letter-spacing:.5px;color:' + (kind === 'after' ? '#1b8a4a' : '#8a97a5') + ';margin-bottom:3px">' + label + '</div>' +
+      '<img src="cid:' + key + '" width="112" alt="' + label + '" style="display:block;width:112px;height:auto;border-radius:8px;border:1px solid #e3e9f0"></td>';
+  };
+  var card = function (it, isClose) {
+    var x = it.rec, hz = splitHz_(x.hazard), st = String(x.status || 'Open'), done = st === 'Closed';
+    if (!hz.zh) hz = { zh: String(x.obsZh || '').slice(0, 30), en: '' };
+    var src = it.src === 'c' ? '承包商回報' : '現場巡查';
+    var date = ymdOf_(x.date), time = hmOf_(x.time), td = ymdOf_(x.targetDate), co = ymdOf_(x.closeOutDate);
+    var pill = done
+      ? '<span style="' + F + 'display:inline-block;background:#e2f2e6;color:#1b6e3c;font-size:11.5px;font-weight:900;border-radius:999px;padding:3px 10px">✓ 已結案' + (co ? ' ' + esc_(co) : '') + '</span>'
+      : '<span style="' + F + 'display:inline-block;background:#fff3df;color:#b26a00;font-size:11.5px;font-weight:900;border-radius:999px;padding:3px 10px">● 開放中　改善期限 ' + esc_(td || '—') + '</span>';
+    var extra = !con && (x.actionBy || x.risk) ? '<div style="' + F + 'font-size:12px;color:#6b7784;margin-top:6px">' +
+      [x.actionBy && '權責單位 ' + esc_(x.actionBy), x.risk && '風險等級 ' + esc_(x.risk)].filter(String).join(' · ') + '</div>' : '';
+    var link = con ? '' : '<div style="margin-top:8px"><a href="' + MAIN_URL + '&d=' + date + '&e=' + encodeURIComponent(x.id) + '" style="' + F + 'font-size:12.5px;font-weight:800;color:#00a24a;text-decoration:none">✎ 開啟這一筆 →</a></div>';
+    return '<tr><td style="padding:0 24px 12px">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ' + (done ? '#cfe8d7' : '#e1e7ee') + ';border-radius:14px">' +
+      '<tr><td style="padding:14px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="top">' +
+      '<div style="' + F + 'font-size:11px;font-weight:800;letter-spacing:.3px;color:#8a97a5">' + src + '　·　' + esc_(date) + ' ' + esc_(time) +
+      (con ? '' : '　·　' + esc_(x.contractor || 'NMDC')) + '　·　' + esc_(x.reporter || '') + '</div>' +
+      '<div style="' + F + 'font-size:15px;line-height:1.4;color:#002038;font-weight:900;margin-top:5px">' + esc_(hz.zh) +
+      (hz.en ? ' <span style="font-size:12px;color:#8a97a5;font-weight:600">' + esc_(hz.en) + '</span>' : '') + '</div>' +
+      '<div style="' + F + 'font-size:14px;line-height:1.6;color:#1c2732;font-weight:600;margin-top:4px">' + esc_(x.obsZh) + '</div>' +
+      (x.obsEn ? '<div style="' + F + 'font-size:12.5px;line-height:1.5;color:#6b7784;margin-top:2px">' + esc_(x.obsEn) + '</div>' : '') +
+      (x.recZh ? '<div style="' + F + 'font-size:13px;line-height:1.55;color:#1b6e3c;margin-top:6px"><b>改善建議</b>　' + esc_(x.recZh) + '</div>' : '') +
+      '<div style="margin-top:8px">' + pill + (isClose && it.by ? '<span style="' + F + 'font-size:12px;color:#6b7784;margin-left:8px">承包商 ' + esc_(it.by) + ' 補件結案</span>' : '') + '</div>' +
+      extra + link +
+      '</td>' + pic(x.id, 'before', '改善前') + pic(x.id, 'after', '改善後') + '</tr></table></td></tr></table></td></tr>';
+  };
+  var sec = function (title, en, color, list, isClose) {
+    if (!list.length) return '';
+    return '<tr><td style="padding:20px 24px 10px"><div style="' + F + 'font-size:12px;letter-spacing:1.5px;font-weight:900;color:' + color + '">' +
+      title + ' ' + list.length + ' 項　<span style="color:#9aa6b2">' + en + '</span></div></td></tr>' +
+      list.map(function (it) { return card(it, isClose); }).join('');
+  };
+  var n = added.length + closed.length;
+  var subject = (opt.preview ? '[測試] ' : '') + (con ? '[NMDC HSE 每日彙整] ' + con + '｜' : '[HSE 每日彙整] ') + today +
+    '｜新增 ' + added.length + '・結案 ' + closed.length;
+  var btnUrl = con ? CONTRACTOR_PAGE + '?tab=todo&co=' + encodeURIComponent(con) : MAIN_URL + '&d=' + today;
+  var btnTxt = con ? '開啟待改善清單・上傳改善後照片 →' : '開啟巡查系統 →';
+  var html =
+    '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>' +
+    '<body style="margin:0;padding:0;background:#eef2f6">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eef2f6" style="background:#eef2f6"><tr>' +
+    '<td align="center" style="padding:28px 12px">' +
+    (opt.preview ? '<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px"><tr>' +
+      '<td bgcolor="#fff3df" style="' + F + 'background:#fff3df;border:1px solid #f1d9a8;border-radius:10px;padding:10px 16px;font-size:13px;color:#7a4b00">' +
+      '⚠ 測試信：預覽每日 16:30 彙整' + (con ? '（承包商「' + esc_(con) + '」收到的版本）' : '') + '，只寄給你。</td></tr>' +
+      '<tr><td height="12" style="font-size:0;line-height:0">&nbsp;</td></tr></table>' : '') +
+    '<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px">' +
+    '<tr><td style="padding:0 4px 14px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' +
+    '<td><img src="cid:logo" width="96" height="32" alt="NMDC ENERGY" style="display:block;border:0"></td>' +
+    '<td align="right" style="' + F + 'font-size:11px;letter-spacing:2px;color:#7d8ea0;font-weight:700">HSE · ' + esc_(SITE) + '</td>' +
+    '</tr></table></td></tr>' +
+    '<tr><td bgcolor="#ffffff" style="background:#ffffff;border:1px solid #e1e7ee;border-radius:18px;overflow:hidden">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' +
+    '<tr><td bgcolor="#002038" style="background:#002038;padding:22px 24px 20px;border-radius:18px 18px 0 0">' +
+    '<div style="' + F + 'font-size:11px;letter-spacing:2px;color:#4fd18b;font-weight:800">每日彙整 · DAILY SUMMARY</div>' +
+    '<div style="' + F + 'font-size:22px;line-height:1.35;color:#ffffff;font-weight:900;margin-top:6px">' + (con ? esc_(con) + '　' : '') + esc_(today) + ' HSE 巡查／承包商回報</div>' +
+    '<div style="' + F + 'font-size:13px;color:#9fb6cb;margin-top:4px">新增 ' + added.length + ' 項　·　結案 ' + closed.length + ' 項（前一次彙整之後到 16:30）</div>' +
+    '</td></tr>' +
+    '<tr><td height="4" bgcolor="#00B050" style="background:#00B050;font-size:0;line-height:0">&nbsp;</td></tr>' +
+    (con ? '<tr><td style="' + F + 'padding:18px 24px 0;font-size:14px;line-height:1.7;color:#38475a">您好，以下為貴公司今天在 NMDC 通霄工區的 HSE 項目。' +
+      '開放中的項目請於改善期限前完成，按下方按鈕上傳改善後照片即可結案。</td></tr>' : '') +
+    sec('新增', 'NEW', '#c07a18', added, false) +
+    sec('結案', 'CLOSED', '#1b8a4a', closed, true) +
+    '<tr><td style="padding:10px 24px 24px">' +
+    '<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>' +
+    '<td align="center" bgcolor="#00a24a" style="border-radius:12px;background:#00a24a">' +
+    '<a href="' + btnUrl + '" style="' + F + 'display:block;padding:14px 18px;font-size:15px;font-weight:800;letter-spacing:.5px;text-decoration:none;color:#ffffff">' + btnTxt + '</a></td></tr></table></td></tr>' +
+    '</table></td></tr>' +
+    '<tr><td align="center" style="' + F + 'padding:16px 10px 0;font-size:11px;line-height:1.7;color:#98a2ad">' +
+    '此信由 NMDC HSE 系統每天 16:30 自動彙整寄出，當天沒有新項目就不寄。<br>NMDC ENERGY · HSE Walkthrough</td></tr>' +
+    '</table></td></tr></table></body></html>';
+  var line = function (it) { var x = it.rec; return '- ' + ymdOf_(x.date) + ' ' + (con ? '' : (x.contractor || 'NMDC') + ' ') + String(x.obsZh || '') + '（' + (String(x.status) === 'Closed' ? '已結案' : '改善期限 ' + ymdOf_(x.targetDate)) + '）'; };
+  var text = subject + '\n\n新增：\n' + (added.map(line).join('\n') || '（無）') + '\n\n結案：\n' + (closed.map(line).join('\n') || '（無）') + '\n\n' + btnUrl;
+  return { subject: subject, html: html, text: text, inline: inline, n: n };
+}
+
+/** 在編輯器執行一次：授權並建立每天 16:30 的觸發器（重複執行不會重複建立）。 */
+function setupDigest() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyDigest') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('dailyDigest').timeBased().everyDays(1).atHour(16).nearMinute(30).inTimezone(TZ).create();
+  Logger.log('已建立每天 16:30 彙整觸發器；寄信額度剩 ' + MailApp.getRemainingDailyQuota() + '；目前佇列 ' +
+    (JSON.parse(PropertiesService.getScriptProperties().getProperty(DQ) || '[]').length) + ' 筆');
+}
+
+/** 在編輯器執行：寄一封彙整預覽給自己（不清佇列、不寄承包商） */
+function testDigest() {
+  var me = DIGEST_TEST_TO;
+  Logger.log(JSON.stringify(digestRun_({ previewTo: me })));
+  Logger.log(JSON.stringify(digestRun_({ previewTo: me, asContractor: '1' })));
+}
