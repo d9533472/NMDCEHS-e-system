@@ -570,10 +570,13 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
   const selectedRecs=shown.filter(r=>sel.has(r.id));
   const toggle=id=>{ const n=new Set(sel); n.has(id)?n.delete(id):n.add(id); setSel(n); };
   const toggleAll=()=>{ const n=new Set(sel); visibleIds.forEach(id=>allSelected? n.delete(id) : n.add(id)); setSel(n); };
+  const [batchOrder,setBatchOrder]=useState(()=>{ try{ return localStorage.getItem("tr-batch-order")||"desc"; }catch(e){ return "desc"; } });   // desc=最新在前, asc=最舊在前
+  const changeBatchOrder=v=>{ setBatchOrder(v); try{ localStorage.setItem("tr-batch-order",v); }catch(e){} };
   const doBatch=async()=>{
     if(!selectedRecs.length) return;
-    setExporting({cur:0,total:selectedRecs.length});
-    try{ await exportPdfBatch(selectedRecs,{includeAttachments:includeAtt},(c,t)=>setExporting({cur:c,total:t})); }
+    const recs=[...selectedRecs].sort((a,b)=>{ const k=String((a.trainingDate||"")+(a.startTime||"")).localeCompare(String((b.trainingDate||"")+(b.startTime||""))); return batchOrder==="desc"? -k : k; });
+    setExporting({cur:0,total:recs.length});
+    try{ await exportPdfBatch(recs,{includeAttachments:includeAtt},(c,t)=>setExporting({cur:c,total:t})); }
     catch(e){ alert("批次匯出失敗，請重試"); }
     finally{ setExporting(null); }
   };
@@ -668,6 +671,11 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
         <div className="selbar">
           <span style={{fontWeight:600}}>已選 {selectedRecs.length} 筆</span>
           <div className="grow"/>
+          <select value={batchOrder} onChange={e=>changeBatchOrder(e.target.value)} disabled={!!exporting}
+            title="批次匯出 PDF 的排列順序" style={{width:"auto",padding:"5px 8px",fontSize:13}}>
+            <option value="desc">日期：最新 → 最舊</option>
+            <option value="asc">日期：最舊 → 最新</option>
+          </select>
           <button className="btn sm" onClick={doBatch} disabled={!!exporting}>
             {exporting? `匯出中 ${exporting.cur}/${exporting.total}…` : "批次匯出 PDF"}</button>
           <button className="btn ghost sm" onClick={()=>setSel(new Set())} disabled={!!exporting}>取消選取</button>
