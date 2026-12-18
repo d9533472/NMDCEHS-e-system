@@ -105,6 +105,8 @@
   .chip.ok{background:#e3f8ee;color:#0a8f54}
   .chip.no{background:#fdeaea;color:#d23f3f}
   .pill{font-size:11px;padding:2px 9px;border-radius:7px;background:var(--chip);color:#41546b;font-weight:600}
+  .pill.name{display:inline-flex;flex-direction:column;line-height:1.3;padding:4px 10px;white-space:nowrap}
+  .pill.name small{font-size:11px;font-weight:600;opacity:.8}
   /* misc */
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
     background:#1f2a37;color:#fff;border:none;padding:11px 20px;border-radius:12px;
@@ -533,6 +535,13 @@ function Kpi({v,k,bar,grad}){
     {bar!=null && <div className="bar"><i style={{width:bar+"%"}}/></div>}</div>;
 }
 
+// 講師名稱拆成兩行：上英文、下中文（例：Paul Tong 童保舜）
+function InstructorName({v}){
+  const m=String(v||"").trim().match(/^(.*?)\s*([㐀-鿿·．]+)$/);
+  if(!m||!m[1]) return <span className="pill">{v||"—"}</span>;
+  return <span className="pill name">{m[1]}<small>{m[2]}</small></span>;
+}
+
 function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpenLoad,currentLabel,includeAtt,onToggleAtt,loading}){
   const [f,setF]=useState({from:"",to:"",company:"",instructor:"",signin:"",photo:""});
   const [preset,setPreset]=useState("all");
@@ -700,7 +709,7 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
             <td>{r.trainingDate}</td>
             <td><a style={{cursor:"pointer"}} onClick={()=>onView(r)}>{r.company||"—"}</a></td>
             <td>{r.participantCount}</td>
-            <td><span className="pill">{r.instructor}</span></td>
+            <td><InstructorName v={r.instructor}/></td>
             <td className="hideSm">{r.durationHours}h</td>
             <td><span className={"chip "+(nAtt? "ok":"no")}>{nAtt}</span></td>
             <td><span className={"chip "+(nPh? "ok":"no")}>{nPh}/2</span></td>
