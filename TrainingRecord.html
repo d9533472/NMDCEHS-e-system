@@ -92,10 +92,11 @@
   .tbl tr:last-child td{border-bottom:none}
   .tbl tbody tr{transition:.12s}
   .tbl tbody tr:hover td{background:#f6f9ff}
-  /* 不列入計算：仍顯示，淡灰色 */
-  .tbl tbody tr.excluded td{background:#f5f6f8;color:#a3a9b3}
-  .tbl tbody tr.excluded td a,.tbl tbody tr.excluded .pill,.tbl tbody tr.excluded .chip,
-  .tbl tbody tr.excluded .tag,.tbl tbody tr.excluded .muted{color:#a3a9b3;opacity:.75}
+  /* 不列入計算：仍顯示，深灰底白字 */
+  .tbl tbody tr.excluded td,.tbl tbody tr.excluded:hover td{background:#5f6b7a;color:#fff;border-bottom-color:#4f5a68}
+  .tbl tbody tr.excluded td a,.tbl tbody tr.excluded .muted{color:#fff}
+  .tbl tbody tr.excluded .pill,.tbl tbody tr.excluded .chip,
+  .tbl tbody tr.excluded .tag{color:#fff;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);opacity:1}
   .chip{display:inline-block;background:var(--chip);border-radius:999px;
     padding:3px 11px;font-size:11.5px;color:#41546b;font-weight:600}
   .chip.ok{background:#e3f8ee;color:#0a8f54}
