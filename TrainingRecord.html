@@ -92,6 +92,10 @@
   .tbl tr:last-child td{border-bottom:none}
   .tbl tbody tr{transition:.12s}
   .tbl tbody tr:hover td{background:#f6f9ff}
+  /* 不列入計算：仍顯示，淡灰色 */
+  .tbl tbody tr.excluded td{background:#f5f6f8;color:#a3a9b3}
+  .tbl tbody tr.excluded td a,.tbl tbody tr.excluded .pill,.tbl tbody tr.excluded .chip,
+  .tbl tbody tr.excluded .tag,.tbl tbody tr.excluded .muted{color:#a3a9b3;opacity:.75}
   .chip{display:inline-block;background:var(--chip);border-radius:999px;
     padding:3px 11px;font-size:11.5px;color:#41546b;font-weight:600}
   .chip.ok{background:#e3f8ee;color:#0a8f54}
@@ -474,9 +478,12 @@ async function exportSummary(recs, period, onProgress){
   for(let i=0;i<recs.length;i+=perPage) chunks.push(recs.slice(i,i+perPage));
   if(!chunks.length) chunks.push([]);
   const total = chunks.length;
+  // 「不列入計算」的紀錄：總表照列但字為淡灰色，筆數／人數不計入
+  const nEx = recs.filter(r=>r.excludeFromStats).length;
+  const cnt = `共 ${recs.length-nEx} 筆`+(nEx?`（另 ${nEx} 筆不列入計算，以灰字顯示）`:"");
   const periodLabel = (period.from||period.to)
-    ? `統計期間：${period.from||"（起始不限）"} ~ ${period.to||"（結束不限）"}　|　共 ${recs.length} 筆`
-    : `統計期間：全部　|　共 ${recs.length} 筆`;
+    ? `統計期間：${period.from||"（起始不限）"} ~ ${period.to||"（結束不限）"}　|　${cnt}`
+    : `統計期間：全部　|　${cnt}`;
   const cC="border:1px solid #333;padding:5px 6px;text-align:center;word-break:break-all";
   const cL="border:1px solid #333;padding:5px 6px;word-break:break-all";
   for(let p=0;p<total;p++){
@@ -488,9 +495,9 @@ async function exportSummary(recs, period, onProgress){
       const en=(r.instructor||"").replace(/[\u4e00-\u9fff]+/g,"").trim();
       const insHtml=`<div style="font-size:9.5px;line-height:1.35">`
         +(zh?`<div style="font-weight:600">${zh}</div>`:"")
-        +(en?`<div style="color:#555">${en}</div>`:"")
+        +(en?`<div style="color:${r.excludeFromStats?"#b3b8c0":"#555"}">${en}</div>`:"")
         +((!zh&&!en)?(r.instructor||""):"")+`</div>`;
-      return `<tr>
+      return `<tr${r.excludeFromStats?' style="color:#b3b8c0"':''}>
         <td style="${cC}">${p*perPage+idx+1}</td>
         <td style="${cC}">${r.trainingDate||""}</td>
         <td style="${cC}">${(r.startTime||"")}~${(r.endTime||"")}</td>
@@ -545,7 +552,7 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
   const [showSummary,setShowSummary]=useState(false);
   const contractorStats=useMemo(()=>{
     const map=new Map();
-    filtered.forEach(r=>(r.contractors||[]).forEach(c=>{
+    filtered.filter(r=>!r.excludeFromStats).forEach(r=>(r.contractors||[]).forEach(c=>{
       if(!c.name) return;
       const e=map.get(c.name)||{name:c.name,sessions:0,people:0};
       e.sessions+=1; e.people+=Number(c.count)||0; map.set(c.name,e);
@@ -567,22 +574,23 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
 
   const k=useMemo(()=>{
     const m=nowMonth();
-    const inM=records.filter(r=>monthKey(r.trainingDate)===m);
+    const recs=records.filter(r=>!r.excludeFromStats);   // 「不列入計算」的紀錄不算進 KPI
+    const inM=recs.filter(r=>monthKey(r.trainingDate)===m);
     const sum=a=>a.reduce((s,r)=>s+(Number(r.participantCount)||0),0);
     const hrs=a=>Math.round(a.reduce((s,r)=>s+(Number(r.durationHours)||0)*(Number(r.participantCount)||0),0)*10)/10;
-    const withAtt=records.filter(r=>(r.attachments||[]).length>0).length;
-    const withPhoto=records.filter(r=>r.photo1Url||r.photo2Url).length;
-    return {sessions:records.length, people:sum(records), hours:hrs(records),
+    const withAtt=recs.filter(r=>(r.attachments||[]).length>0).length;
+    const withPhoto=recs.filter(r=>r.photo1Url||r.photo2Url).length;
+    return {sessions:recs.length, people:sum(recs), hours:hrs(recs),
             mSessions:inM.length, mPeople:sum(inM), mHours:hrs(inM),
-            attRate:pct(withAtt,records.length), photoRate:pct(withPhoto,records.length)};
+            attRate:pct(withAtt,recs.length), photoRate:pct(withPhoto,recs.length)};
   },[records]);
 
   const csv=()=>{
-    const head=["訓練日期","公司","人數","講師","起","訖","時數","主題","附件數","照片數","簽到表","照片標記","備註"];
+    const head=["訓練日期","公司","人數","講師","起","訖","時數","主題","附件數","照片數","簽到表","照片標記","列入計算","備註"];
     const rows=filtered.map(r=>[r.trainingDate,r.company,r.participantCount,r.instructor,
       r.startTime,r.endTime,r.durationHours,r.category,
       (r.attachments||[]).length,(r.photo1Url?1:0)+(r.photo2Url?1:0),
-      r.hasSignIn?"有":"無", r.hasPhoto?"有":"無", r.remarks||""]);
+      r.hasSignIn?"有":"無", r.hasPhoto?"有":"無", r.excludeFromStats?"否":"是", r.remarks||""]);
     const csvStr="\ufeff"+[head,...rows].map(a=>a.map(x=>`"${String(x??"").replace(/"/g,'""')}"`).join(",")).join("\n");
     const a=document.createElement("a");
     a.href=URL.createObjectURL(new Blob([csvStr],{type:"text/csv"}));
@@ -667,7 +675,7 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
         {filtered.map(r=>{
           const nAtt=(r.attachments||[]).length, nPh=(r.photo1Url?1:0)+(r.photo2Url?1:0);
           return (
-          <tr key={r.id}>
+          <tr key={r.id} className={r.excludeFromStats?"excluded":""} title={r.excludeFromStats?"不列入計算":undefined}>
             <td><input type="checkbox" checked={sel.has(r.id)} onChange={()=>toggle(r.id)}/></td>
             <td>{r.trainingDate}</td>
             <td><a style={{cursor:"pointer"}} onClick={()=>onView(r)}>{r.company||"—"}</a></td>
@@ -679,6 +687,7 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
             <td style={{whiteSpace:"nowrap"}}>
               <span className={"tag "+(r.hasSignIn?"on":"")}>簽到表</span>
               <span className={"tag "+(r.hasPhoto?"on":"")}>照片</span>
+              {r.excludeFromStats && <span className="tag">不列入計算</span>}
             </td>
             <td><div className="muted" title={r.remarks||""}
               style={{maxWidth:200,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{r.remarks||"—"}</div></td>
@@ -750,7 +759,8 @@ function SummaryModal({selectedRecs,defFrom,defTo,onClose}){
   const inc=selectedRecs
     .filter(r=>{ if(from&&r.trainingDate<from)return false; if(to&&r.trainingDate>to)return false; return true; })
     .sort((a,b)=>{ const k=String((a.trainingDate||"")+(a.startTime||"")).localeCompare(String((b.trainingDate||"")+(b.startTime||""))); return order==="desc"? -k : k; });
-  const totalPeople=inc.reduce((s,r)=>s+(Number(r.participantCount)||0),0);
+  const totalPeople=inc.filter(r=>!r.excludeFromStats).reduce((s,r)=>s+(Number(r.participantCount)||0),0);
+  const nExcluded=inc.filter(r=>r.excludeFromStats).length;
   const run=async()=>{
     if(!inc.length) return;
     setProg({cur:0,total:1});
@@ -777,7 +787,8 @@ function SummaryModal({selectedRecs,defFrom,defTo,onClose}){
       <div className="selbar" style={{marginTop:2}}>
         {selectedRecs.length===0
           ? <span style={{color:"var(--bad)",fontWeight:600}}>請先在列表勾選要納入總表的紀錄</span>
-          : <span>已勾選 {selectedRecs.length} 筆，符合期間 <b>{inc.length}</b> 筆　·　總人數 <b>{totalPeople}</b></span>}
+          : <span>已勾選 {selectedRecs.length} 筆，符合期間 <b>{inc.length}</b> 筆　·　總人數 <b>{totalPeople}</b>
+              {nExcluded>0 && <span className="muted">（含 {nExcluded} 筆不列入計算，灰字顯示、不計人數）</span>}</span>}
       </div>
       <div className="muted" style={{fontSize:11.5,margin:"2px 2px 0"}}>
         總表只納入「已勾選」且落在期間內的紀錄；期間留白＝不限。欄位：編號 / 日期 / 時間 / 包商 / 講師 / 包商&人數 / 總人數，頁尾含頁碼。</div>
@@ -825,7 +836,7 @@ function RecordForm({rec,knownContractors,currentUser,onSave,onCancel,onToast}){
   const blank={id:"",trainingDate:new Date().toISOString().slice(0,10),company:"",
     participantCount:0,instructor:INSTRUCTORS[0],startTime:"09:00",endTime:"12:00",
     durationHours:3,location:"",category:"環保教育訓練",traineeRoster:[],
-    hasSignIn:false,hasPhoto:false,
+    hasSignIn:false,hasPhoto:false,excludeFromStats:false,
     photo1Url:"",photo1Caption:"",photo2Url:"",photo2Caption:"",attachments:[],remarks:""};
   const [d,setD]=useState(rec? {...blank,...rec} : blank);
   const [busy,setBusy]=useState(false);
@@ -925,6 +936,8 @@ function RecordForm({rec,knownContractors,currentUser,onSave,onCancel,onToast}){
         <div className="row" style={{gap:12}}>
           <label className="ckbox"><input type="checkbox" checked={!!d.hasSignIn} onChange={e=>set("hasSignIn",e.target.checked)}/> 簽到表</label>
           <label className="ckbox"><input type="checkbox" checked={!!d.hasPhoto} onChange={e=>set("hasPhoto",e.target.checked)}/> 照片</label>
+          <label className="ckbox" title="仍顯示在總表（淡灰色），但不計入場次、人數、人時與包商統計">
+            <input type="checkbox" checked={!!d.excludeFromStats} onChange={e=>set("excludeFromStats",e.target.checked)}/> 不列入計算</label>
         </div>
       </div>
 
@@ -986,7 +999,8 @@ function Detail({rec,includeAtt,onClose,onEdit}){
   <div className="modalbg" onClick={e=>e.target===e.currentTarget&&onClose()}>
     <div className="card modal-card" style={{width:700}}>
       <div className="modal-head">
-        <h2>{rec.company} <span className="muted" style={{fontWeight:600,fontSize:14}}>· {rec.trainingDate}</span></h2>
+        <h2>{rec.company} <span className="muted" style={{fontWeight:600,fontSize:14}}>· {rec.trainingDate}</span>
+          {rec.excludeFromStats && <span className="tag" style={{marginLeft:8,verticalAlign:"middle"}}>不列入計算</span>}</h2>
         <button className="x" onClick={onClose} aria-label="關閉">✕</button>
       </div>
       <div className="row" style={{gap:10,marginBottom:6}}>
