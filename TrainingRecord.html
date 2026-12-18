@@ -560,11 +560,16 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
     }));
     return [...map.values()].sort((a,b)=>b.people-a.people);
   },[filtered]);
-  const visibleIds=filtered.map(r=>r.id);
+  // 「不列入計算」的紀錄預設隱藏，可切換顯示；全選不會選到它們
+  const [showEx,setShowEx]=useState(()=>{ try{ return localStorage.getItem("tr-show-excluded")==="1"; }catch(e){ return false; } });
+  const toggleShowEx=()=>setShowEx(v=>{ try{ localStorage.setItem("tr-show-excluded",v?"0":"1"); }catch(e){} return !v; });
+  const nEx=filtered.filter(r=>r.excludeFromStats).length;
+  const shown=showEx? filtered : filtered.filter(r=>!r.excludeFromStats);
+  const visibleIds=shown.filter(r=>!r.excludeFromStats).map(r=>r.id);
   const allSelected=visibleIds.length>0 && visibleIds.every(id=>sel.has(id));
-  const selectedRecs=filtered.filter(r=>sel.has(r.id));
+  const selectedRecs=shown.filter(r=>sel.has(r.id));
   const toggle=id=>{ const n=new Set(sel); n.has(id)?n.delete(id):n.add(id); setSel(n); };
-  const toggleAll=()=>setSel(allSelected? new Set() : new Set(visibleIds));
+  const toggleAll=()=>{ const n=new Set(sel); visibleIds.forEach(id=>allSelected? n.delete(id) : n.add(id)); setSel(n); };
   const doBatch=async()=>{
     if(!selectedRecs.length) return;
     setExporting({cur:0,total:selectedRecs.length});
@@ -588,7 +593,7 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
 
   const csv=()=>{
     const head=["訓練日期","公司","人數","講師","起","訖","時數","主題","附件數","照片數","簽到表","照片標記","列入計算","備註"];
-    const rows=filtered.map(r=>[r.trainingDate,r.company,r.participantCount,r.instructor,
+    const rows=shown.map(r=>[r.trainingDate,r.company,r.participantCount,r.instructor,
       r.startTime,r.endTime,r.durationHours,r.category,
       (r.attachments||[]).length,(r.photo1Url?1:0)+(r.photo2Url?1:0),
       r.hasSignIn?"有":"無", r.hasPhoto?"有":"無", r.excludeFromStats?"否":"是", r.remarks||""]);
@@ -640,7 +645,10 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
 
     <div className="card">
       <div className="row" style={{justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
-        <div className="muted">共 <b style={{color:"var(--txt)"}}>{filtered.length}</b> 筆
+        <div className="muted">共 <b style={{color:"var(--txt)"}}>{filtered.length-nEx}</b> 筆
+          {nEx>0 && <button className="btn ghost sm" style={{marginLeft:8}} onClick={toggleShowEx}
+            title="不列入計算的紀錄不算進任何統計，全選也不會選到">
+            {showEx? `隱藏不列入計算（${nEx}）` : `顯示不列入計算（${nEx}）`}</button>}
           <span style={{marginLeft:10}}>· 版本：<b style={{color:"var(--txt)"}}>{currentLabel||"未儲存"}</b></span></div>
         <div className="row" style={{alignItems:"center"}}>
           <label className="row" style={{gap:6,alignItems:"center",fontSize:13,color:"var(--mut)",
@@ -672,8 +680,8 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
           <th className="hideSm">時數</th><th>附件</th><th>照片</th><th>標記</th><th>備註</th><th style={{textAlign:"right"}}>操作</th>
         </tr></thead>
         <tbody>
-        {filtered.length===0 && <tr><td colSpan="11" style={{textAlign:"center",padding:30}} className="muted">尚無資料</td></tr>}
-        {filtered.map(r=>{
+        {shown.length===0 && <tr><td colSpan="11" style={{textAlign:"center",padding:30}} className="muted">尚無資料</td></tr>}
+        {shown.map(r=>{
           const nAtt=(r.attachments||[]).length, nPh=(r.photo1Url?1:0)+(r.photo2Url?1:0);
           return (
           <tr key={r.id} className={r.excludeFromStats?"excluded":""} title={r.excludeFromStats?"不列入計算":undefined}>
@@ -937,7 +945,7 @@ function RecordForm({rec,knownContractors,currentUser,onSave,onCancel,onToast}){
         <div className="row" style={{gap:12}}>
           <label className="ckbox"><input type="checkbox" checked={!!d.hasSignIn} onChange={e=>set("hasSignIn",e.target.checked)}/> 簽到表</label>
           <label className="ckbox"><input type="checkbox" checked={!!d.hasPhoto} onChange={e=>set("hasPhoto",e.target.checked)}/> 照片</label>
-          <label className="ckbox" title="仍顯示在總表（淡灰色），但不計入場次、人數、人時與包商統計">
+          <label className="ckbox" title="預設隱藏（可按「顯示不列入計算」打開，深灰底顯示），不計入場次、人數、人時與包商統計，全選也不會選到">
             <input type="checkbox" checked={!!d.excludeFromStats} onChange={e=>set("excludeFromStats",e.target.checked)}/> 不列入計算</label>
         </div>
       </div>
