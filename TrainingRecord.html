@@ -268,6 +268,7 @@ async function uploadToDrive(file,isImage){
 function fmtSize(b){ b=Number(b)||0; return b<1024?b+"B":b<1048576?(b/1024).toFixed(0)+"KB":(b/1048576).toFixed(1)+"MB"; }
 
 /* 多包商 + 包商記憶 */
+const MEMO_ID="__memo__";
 function normRec(r){
   let c = Array.isArray(r.contractors) ? r.contractors : [];
   if(c.length===0 && r.company) c=[{name:r.company, count:Number(r.participantCount)||0}];
@@ -542,7 +543,7 @@ function InstructorName({v}){
   return <span className="pill name">{m[1]}<small>{m[2]}</small></span>;
 }
 
-function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpenLoad,currentLabel,includeAtt,onToggleAtt,loading}){
+function Dashboard({records,memo,onSaveMemo,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpenLoad,currentLabel,includeAtt,onToggleAtt,loading}){
   const [f,setF]=useState({from:"",to:"",company:"",instructor:"",signin:"",photo:""});
   const [preset,setPreset]=useState("all");
   const applyPreset=key=>{ const [from,to]=presetRange(key); setPreset(key); setF(s=>({...s,from,to})); };
@@ -582,9 +583,12 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
   const selectedRecs=shown.filter(r=>sel.has(r.id));
   const toggle=id=>{ const n=new Set(sel); n.has(id)?n.delete(id):n.add(id); setSel(n); };
   const toggleAll=()=>{ const n=new Set(sel); visibleIds.forEach(id=>allSelected? n.delete(id) : n.add(id)); setSel(n); };
-  // 備註（例：請款進度），存在本機瀏覽器
-  const [memo,setMemo]=useState(()=>{ try{ return localStorage.getItem("tr-memo")||""; }catch(e){ return ""; } });
-  const changeMemo=v=>{ setMemo(v); try{ localStorage.setItem("tr-memo",v); }catch(e){} };
+  // 備註（例：請款進度）：跟著版本快照存到雲端
+  const [memoDraft,setMemoDraft]=useState(memo||"");
+  const [memoSaving,setMemoSaving]=useState(false);
+  useEffect(()=>{ setMemoDraft(memo||""); },[memo]);
+  const memoDirty=memoDraft!==(memo||"");
+  const saveMemo=async()=>{ setMemoSaving(true); await onSaveMemo(memoDraft); setMemoSaving(false); };
   const [batchOrder,setBatchOrder]=useState(()=>{ try{ return localStorage.getItem("tr-batch-order")||"desc"; }catch(e){ return "desc"; } });   // desc=最新在前, asc=最舊在前
   const changeBatchOrder=v=>{ setBatchOrder(v); try{ localStorage.setItem("tr-batch-order",v); }catch(e){} };
   const doBatch=async()=>{
@@ -636,9 +640,13 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
 
     <div className="card memo" style={{marginBottom:16}}>
       <label>📝 備註</label>
-      <textarea rows={2} value={memo} onChange={e=>changeMemo(e.target.value)}
+      <textarea rows={2} value={memoDraft} onChange={e=>setMemoDraft(e.target.value)}
         placeholder="例：請款已請到 2026/12/15"/>
-      <div className="muted" style={{fontSize:11.5,marginTop:4}}>自動儲存在這台電腦的瀏覽器（換電腦或清除瀏覽資料不會帶過去）</div>
+      <div className="row" style={{alignItems:"center",justifyContent:"space-between",marginTop:6}}>
+        <span className="muted" style={{fontSize:11.5}}>{memoDirty? "尚未儲存" : "已儲存到雲端（跟著版本一起保存）"}</span>
+        <button className="btn sm" onClick={saveMemo} disabled={!memoDirty||memoSaving}>
+          {memoSaving? <span className="spin"/> : "儲存備註"}</button>
+      </div>
     </div>
 
     <div className="card" style={{marginBottom:16}}>
@@ -1138,6 +1146,10 @@ function App(){
   const toastT=useRef();
   const showToast=m=>{ setToast(m); clearTimeout(toastT.current); toastT.current=setTimeout(()=>setToast(""),2600); };
   const cacheLocal=recs=>{ try{ localStorage.setItem("tr_records",JSON.stringify(recs)); }catch(e){} };
+  // 備註存成快照裡一筆特殊資料（id=MEMO_ID），讀取時拆出來，不會出現在列表或統計
+  const [memo,setMemo]=useState(()=>{ try{ return localStorage.getItem("tr_memo")||""; }catch(e){ return ""; } });
+  const memoRef=useRef(memo);
+  const applyMemo=v=>{ memoRef.current=v; setMemo(v); try{ localStorage.setItem("tr_memo",v); }catch(e){} };
 
   const refreshSnapshots=async()=>{
     try{ const r=await gasGet({action:"snapshots"}); if(r.ok){ setSnapshots(r.snapshots||[]); return r.snapshots||[]; } }catch(e){}
@@ -1146,7 +1158,9 @@ function App(){
   const loadVersion=async id=>{
     setLoading(true);
     try{ const r=await gasGet({action:"load",id:id||"latest"});
-      if(r.ok){ const recs=(r.records||[]).map(normRec); setRecords(recs); cacheLocal(recs);
+      if(r.ok){ const all=r.records||[], meta=all.find(x=>x&&x.id===MEMO_ID);
+        applyMemo(meta? String(meta.memo||"") : "");
+        const recs=all.filter(x=>x&&x.id!==MEMO_ID).map(normRec); setRecords(recs); cacheLocal(recs);
         setCurrentSnap(r.id?{id:r.id,name:r.name}:null); }
       else showToast("讀取失敗");
     }catch(e){ showToast("讀取失敗，顯示本機快取"); }
@@ -1160,7 +1174,8 @@ function App(){
 
   const persist=async next=>{
     setRecords(next); cacheLocal(next); setSaving(true);
-    try{ const r=await gasPost({action:"save",records:next});
+    const payload=memoRef.current? [...next,{id:MEMO_ID,isMeta:true,memo:memoRef.current,updatedAt:new Date().toISOString()}] : next;
+    try{ const r=await gasPost({action:"save",records:payload});
       if(r.ok){ await refreshSnapshots(); setCurrentSnap({id:r.id,name:r.name}); setSaving(false); return true; }
     }catch(e){}
     setSaving(false); return false;
@@ -1184,6 +1199,9 @@ function App(){
   const verLabel=s=>{ const m=(s&&s.name||"").match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/);
     return m? `${m[2]}/${m[3]} ${m[4]}:${m[5]}` : ""; };
   const currentLabel=currentSnap? verLabel(currentSnap) : "";
+  const saveMemo=async v=>{ const old=memoRef.current; applyMemo(v);
+    const ok=await persist(records); if(!ok) applyMemo(old);
+    showToast(ok?"備註已儲存（已寫入新版本）":"備註儲存失敗，請重試"); return ok; };
   const saveNow=async()=>{ const ok=await persist(records); showToast(ok?"已儲存（已寫入新版本）":"儲存失敗，請重試"); };
   const openLoad=async()=>{ await refreshSnapshots(); setShowLoad(true); };
   const pickVersion=async id=>{ await loadVersion(id); setShowLoad(false); showToast("已載入該版本"); };
@@ -1198,7 +1216,7 @@ function App(){
         {INSTRUCTORS.map(i=><option key={i}>{i}</option>)}
       </select>
     </div>
-    <Dashboard records={records} loading={loading||saving}
+    <Dashboard records={records} memo={memo} onSaveMemo={saveMemo} loading={loading||saving}
       currentLabel={currentLabel} onSave={saveNow} onOpenLoad={openLoad} onRefresh={()=>loadVersion("latest")}
       includeAtt={includeAtt} onToggleAtt={()=>setIncludeAtt(v=>!v)}
       onNew={()=>setEditing(null)} onEdit={r=>{setViewing(null);setEditing(r);}}
