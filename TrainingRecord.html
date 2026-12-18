@@ -582,6 +582,9 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
   const selectedRecs=shown.filter(r=>sel.has(r.id));
   const toggle=id=>{ const n=new Set(sel); n.has(id)?n.delete(id):n.add(id); setSel(n); };
   const toggleAll=()=>{ const n=new Set(sel); visibleIds.forEach(id=>allSelected? n.delete(id) : n.add(id)); setSel(n); };
+  // 備註（例：請款進度），存在本機瀏覽器
+  const [memo,setMemo]=useState(()=>{ try{ return localStorage.getItem("tr-memo")||""; }catch(e){ return ""; } });
+  const changeMemo=v=>{ setMemo(v); try{ localStorage.setItem("tr-memo",v); }catch(e){} };
   const [batchOrder,setBatchOrder]=useState(()=>{ try{ return localStorage.getItem("tr-batch-order")||"desc"; }catch(e){ return "desc"; } });   // desc=最新在前, asc=最舊在前
   const changeBatchOrder=v=>{ setBatchOrder(v); try{ localStorage.setItem("tr-batch-order",v); }catch(e){} };
   const doBatch=async()=>{
@@ -629,6 +632,13 @@ function Dashboard({records,onNew,onEdit,onView,onDelete,onRefresh,onSave,onOpen
       <Kpi v={k.mPeople} k="本月受訓人數" grad="var(--g4)"/>
       <Kpi v={k.mHours} k="本月受訓人時 (h)" grad="var(--g8)"/>
       <Kpi v={k.photoRate+"%"} k="照片完整率" bar={k.photoRate} grad="var(--g2)"/>
+    </div>
+
+    <div className="card memo" style={{marginBottom:16}}>
+      <label>📝 備註</label>
+      <textarea rows={2} value={memo} onChange={e=>changeMemo(e.target.value)}
+        placeholder="例：請款已請到 2026/12/15"/>
+      <div className="muted" style={{fontSize:11.5,marginTop:4}}>自動儲存在這台電腦的瀏覽器（換電腦或清除瀏覽資料不會帶過去）</div>
     </div>
 
     <div className="card" style={{marginBottom:16}}>
