@@ -6,7 +6,7 @@
 /* 承包商安全回報：墨藍漸層頁首＋白色浮起表單卡，沿用巡查系統的墨藍 #002038／NMDC 綠 #00B050 */
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--ink:#002038;--green:#00B050;--green-d:#1b6e3c;--red:#c62828;--muted:#7d8ea0;--line:#dbe2ea;--text:#1c2732}
-body{font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;color:var(--text);
+body{font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Leelawadee UI","Noto Sans Thai",Tahoma,system-ui,sans-serif;color:var(--text);
  background:#f1f4f8;padding-bottom:40px;-webkit-font-smoothing:antialiased}
 .hero{background:linear-gradient(150deg,#002038 0%,#0b3c60 58%,#0f5a49 100%);color:#fff;
  padding:16px max(16px,env(safe-area-inset-left)) 46px;position:relative;overflow:hidden}
@@ -14,8 +14,11 @@ body{font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,san
 .hin{max-width:620px;margin:0 auto}
 .row{display:flex;align-items:center;gap:9px}
 .lgo{height:30px;background:#fff;border-radius:7px;padding:3px 6px;display:block}
-.lg{margin-left:auto;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.32);color:#fff;
- border-radius:999px;padding:6px 14px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit}
+.lgs{margin-left:auto;display:flex;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.32);border-radius:999px;padding:2px}
+.lgs button{background:none;border:0;color:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;opacity:.8}
+.lgs button.on{background:#fff;color:var(--ink);opacity:1}
+/* 泰文有上下標符號，字距拉開會散掉 */
+html[lang=th] .sec,html[lang=th] .hero h1,html[lang=th] .hero p,html[lang=th] .btn{letter-spacing:0}
 .hero h1{margin-top:16px;font-size:23px;font-weight:900;letter-spacing:.8px}
 .hero p{margin-top:3px;font-size:11.5px;letter-spacing:1.2px;opacity:.78}
 .wrap{max-width:620px;margin:-28px auto 0;padding:0 12px;position:relative}
@@ -116,7 +119,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--green);b
 <div class="hero"><div class="hin">
  <div class="row">
   <img class="lgo" src="data:image/png;base64,<?!= LOGO ?>" alt="NMDC ENERGY">
-  <button class="lg" id="lang" onclick="setLang(LG==='zh'?'en':'zh')">EN</button>
+  <div class="lgs" id="lang"><button data-l="zh" onclick="setLang('zh')">中</button><button data-l="en" onclick="setLang('en')">EN</button><button data-l="th" onclick="setLang('th')">ไทย</button></div>
  </div>
  <h1 data-i="title"></h1>
  <p data-i="sub"></p>
@@ -258,6 +261,32 @@ var L={zh:{
  od:"Overdue {n} day(s)", left:"{n} day(s) left", dueToday:"Due today", noDue:"No deadline",
  cSend:"UPLOAD & CLOSE", cFine:"The item is closed on submit and the NMDC HSE team is notified.",
  cNeed:"Please enter your name and add an after photo", cOk:"Closed. Thank you!"
+},th:{
+ title:"รายงานความปลอดภัยผู้รับเหมา", sub:"CONTRACTOR HSE REPORT · NMDC TUNGHSIAO SITE",
+ secBasic:"ข้อมูลพื้นฐาน", secFind:"สิ่งที่พบ", secPh:"รูปภาพ",
+ lDT:"วันที่ / เวลา", hDT:"ค่าเริ่มต้นคือเวลาปัจจุบัน แก้ไขได้",
+ lRep:"ผู้รายงาน", pRep:"กรอกชื่อของคุณ",
+ lCon:"ผู้รับเหมา", other:"อื่น ๆ", pOther:"กรอกชื่อบริษัทผู้รับเหมา",
+ lHaz:"ประเภทอันตราย", pick:"กรุณาเลือก…",
+ lObs:"สิ่งที่พบจากการตรวจ", eZh:"พิมพ์ภาษาไทยได้", pObs:"เช่น ช่องเปิดที่ชั้น 2 ไม่มีราวกันตก",
+ lRec:"ข้อเสนอแนะการแก้ไข", pRec:"เช่น ติดตั้งราวกันตกและป้ายเตือนทันที",
+ autoEn:"แปลเป็นภาษาอังกฤษอัตโนมัติ · แก้ไขได้", pAuto:"พิมพ์ข้อความด้านบนแล้วระบบจะแปลให้",
+ lPh:"รูปก่อนแก้ไข", ePh:"สูงสุด 6 รูป ระบบย่อขนาดให้อัตโนมัติ", addPh:"ถ่ายรูป / อัลบั้ม",
+ lPhA:"รูปหลังแก้ไข", ePhA:"ไม่บังคับ", hPhA:"ถ้าแก้ไขเสร็จแล้วอัปโหลดได้เลย (ส่งแล้วปิดรายการทันที) ถ้ายังไม่มีให้เว้นว่างไว้",
+ rB:"ก่อน ", rA:"หลัง ",
+ dl1:"กำหนดแก้ไขภายใน ", dl2:" วัน", dlSub:"นับจากวันที่ตรวจพบ หากเกินกำหนด NMDC จะแจ้งผู้รับผิดชอบของบริษัทท่าน",
+ rDue:"กำหนดแก้ไข", rSt:"สถานะ", stOpen:"เปิดอยู่ (รอแก้ไข)", stClosed:"ปิดแล้ว",
+ send:"ส่งรายงาน SUBMIT", up:"กำลังอัปโหลด…", busy:"กำลังประมวลผลรูป…", trBusy:"กำลังแปล…",
+ fine:"รายงานจะส่งตรงถึงฝ่าย HSE ของ NMDC และมีอีเมลสรุปทุกวันเวลา 16:30",
+ need:"กรุณากรอกช่องที่จำเป็น", fail:"ส่งไม่สำเร็จ: ", phMax:"รูปสูงสุด 6 รูป รูปที่เกินถูกข้ามไป", rdFail:"มีรูปหนึ่งอ่านไม่ได้",
+ dTit:"ส่งเรียบร้อย ขอบคุณ!", dSub:"ฝ่าย HSE ของ NMDC ได้รับรายงานนี้แล้ว",
+ rDate:"วันที่", rRep:"ผู้รายงาน", rHaz:"อันตราย", rObs:"สิ่งที่พบ", rPh:"รูปภาพ", rPhN:" รูป",
+ again:"＋ รายงานเพิ่มอีก",
+ tNew:"＋ รายงานใหม่", tTodo:"รายการรอแก้ไข", hTodo:"เลือกบริษัทเพื่อดูรายการที่ยังไม่ปิด แตะรายการเพื่ออัปโหลดรูปหลังแก้ไขและปิดงาน",
+ back:"‹ กลับไปที่รายการ", loading:"กำลังโหลด…", noTodo:"ไม่มีรายการรอแก้ไข", loadFail:"โหลดไม่สำเร็จ: ",
+ od:"เกินกำหนด {n} วัน", left:"เหลือ {n} วัน", dueToday:"ครบกำหนดวันนี้", noDue:"ไม่มีกำหนด",
+ cSend:"อัปโหลดและปิดงาน", cFine:"ส่งแล้วรายการนี้จะถูกปิด และแจ้งฝ่าย HSE ของ NMDC",
+ cNeed:"กรุณากรอกชื่อและแนบรูปหลังแก้ไข", cOk:"ปิดงานแล้ว ขอบคุณ!"
 }};
 
 function $(i){return document.getElementById(i)}
@@ -273,7 +302,8 @@ function recall(k){try{return localStorage.getItem(k)||""}catch(e){return ""}}
 
 function setLang(l){LG=l;store("HSECR_LANG",l);applyLang()}
 function applyLang(){
- $("lang").textContent=LG==="zh"?"EN":"中";
+ document.documentElement.lang=LG==="zh"?"zh-Hant":LG;
+ $("lang").querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-l")===LG)});
  document.querySelectorAll("[data-i]").forEach(function(el){el.textContent=t(el.getAttribute("data-i"))});
  document.querySelectorAll("[data-p]").forEach(function(el){el.placeholder=t(el.getAttribute("data-p"))});
  if(!BUSY)$("send").textContent=t("send");
@@ -296,10 +326,11 @@ function buildCons(){
 }
 function pickCon(v){CON=v;$("cons").classList.remove("err");buildCons();if(v===OTHER)$("f_conOther").focus()}
 function getCon(){return CON===OTHER?$("f_conOther").value.trim():CON}
-/** 清單是「中文 English」一串；英文模式只顯示英文那半，送出的值不變。 */
+/** 清單是「中文 English」一串；英文／泰文模式只顯示英文那半，送出的值不變。 */
 function hzLabel(s){
- var i=String(s).search(/[A-Za-z]/);
- if(LG==="en"&&i>0)return s.slice(i).trim();
+ var i=String(s).search(/[A-Za-z]/),k=(CFG.hazards||[]).indexOf(s),th=CFG.hazTh||[];
+ if(LG==="th"&&k>=0&&th[k])return th[k]+(i>0?"（"+s.slice(i).trim()+"）":"");
+ if(LG!=="zh"&&i>0)return s.slice(i).trim();
  return s;
 }
 function buildHaz(){
@@ -491,7 +522,7 @@ function tRender(){
  $("tlist").innerHTML=TITEMS.map(function(x,i){
   return '<div class="it'+(x.left!=null&&x.left<0?" od":"")+'" data-n="'+i+'"><div class="pic" id="pic_'+esc(x.id)+'">'+(x.photos?"":"📷")+'</div>'+
    '<div class="bd"><div class="mt">'+esc(x.date)+' · '+esc(hzLabel(x.hazard))+'</div>'+
-   '<div class="ob">'+esc(LG==="en"&&x.obsEn?x.obsEn:x.obsZh)+'</div>'+dueBadge(x)+'</div></div>';
+   '<div class="ob">'+esc(LG!=="zh"&&x.obsEn?x.obsEn:x.obsZh)+'</div>'+dueBadge(x)+'</div></div>';
  }).join("");
  $("tlist").querySelectorAll(".it").forEach(function(el){el.onclick=function(){tOpen(TITEMS[+el.getAttribute("data-n")])}});
  TITEMS.forEach(function(x){if(x.photos)thumb(x,0,$("pic_"+x.id))});
@@ -551,7 +582,7 @@ function cSend(retry){
 
 /* ---------- 啟動 ---------- */
 (function(){
- LG=recall("HSECR_LANG")==="en"?"en":"zh";
+ LG=recall("HSECR_LANG");if(!L[LG])LG="zh";
  $("f_date").value=fmt(new Date());$("f_time").value=nowHM();
  $("f_rep").value=recall("HSECR_REP");
  var c=recall("HSECR_CON");

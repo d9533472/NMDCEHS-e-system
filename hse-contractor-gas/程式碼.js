@@ -79,11 +79,29 @@ function doGet(e) {
   var cfg = publicCfg_();
   // 逾期通知信的按鈕帶 ?tab=todo&co=承包商，直接打開那家的待改善清單（c 是 GAS 保留參數，用了會 400）
   cfg.open = { tab: q.tab === 'todo' ? 'todo' : '', c: clip_(q.co).slice(0, 60) };
+  cfg.hazTh = hazTh_(cfg.hazards);
   t.CFG = JSON.stringify(cfg).replace(/<\//g, '<\\/');
   return t.evaluate()
     .setTitle('NMDC 承包商安全回報 Contractor HSE Report')
     .addMetaTag('viewport', 'width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/** 危害種類的泰文名稱（泰文介面用）：一次整批翻，快取 6 小時；主系統設定改了清單，key 跟著變就會重翻。 */
+function hazTh_(list) {
+  list = list || [];
+  if (!list.length) return [];
+  var key = 'hazTh_' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, list.join('|'), Utilities.Charset.UTF_8));
+  var cache = CacheService.getScriptCache();
+  try { var hit = cache.get(key); if (hit) return JSON.parse(hit); } catch (e) { }
+  try {
+    // 清單是「中文 English」：拿英文那半去翻，沒有英文就翻整串
+    var src = list.map(function (h) { var i = String(h).search(/[A-Za-z]/); return (i > 0 ? h.slice(i) : h).trim(); });
+    var out = LanguageApp.translate(src.join('\n'), 'en', 'th').split('\n').map(function (x) { return x.trim(); });
+    if (out.length !== list.length) return [];
+    cache.put(key, JSON.stringify(out), 21600);
+    return out;
+  } catch (e) { return []; }
 }
 
 /** 第一次部署後在編輯器執行一次，完成授權（不然匿名訪客會拿到 403）。 */
@@ -110,11 +128,13 @@ function publicCfg_() {
   return out;
 }
 
+/** 泰國夥伴可以直接打泰文：有泰文字就當泰文翻，否則當中文。 */
+function isThai_(s) { return /[฀-๿]/.test(s); }
 function cTranslate(text) {
   try {
     var s = clip_(text);
     if (!s) return { ok: true, text: '' };
-    return { ok: true, text: LanguageApp.translate(s, 'zh-TW', 'en') };
+    return { ok: true, text: LanguageApp.translate(s, isThai_(s) ? 'th' : 'zh-TW', 'en') };
   } catch (err) {
     return { ok: false, error: String(err.message || err) };
   }
@@ -124,6 +144,10 @@ function days_(cfg) { var n = parseInt(cfg.contractorDays, 10); return n > 0 && 
 function addDays_(ymd, n) {
   var p = ymd.split('-');
   return Utilities.formatDate(new Date(+p[0], +p[1] - 1, +p[2] + n, 12), TZ, 'yyyy-MM-dd');
+}
+function thToZh_(s) {
+  if (!isThai_(s)) return s;
+  try { return clip_(LanguageApp.translate(s, 'th', 'zh-TW') + '\n（泰文原文）' + s); } catch (e) { return s; }
 }
 function clip_(v) { return String(v == null ? '' : v).trim().slice(0, MAX_LEN); }
 function newId_(p) { return p + Date.now().toString(36) + Math.random().toString(36).substring(2, 7); }
@@ -155,6 +179,8 @@ function cSubmit(p) {
     // 英文欄留白（例如翻譯還沒回來就按送出）就在這裡補翻
     var obsEn = clip_(p.obsEn) || cTranslate(obsZh).text || '';
     var recEn = clip_(p.recEn) || cTranslate(recZh).text || '';
+    // 用泰文填的：中文欄放翻好的中文，泰文原文附在後面，HSE 看信跟主系統都看得懂
+    obsZh = thToZh_(obsZh); recZh = thToZh_(recZh);
 
     var cfg = publicCfg_();
     var now = new Date();
