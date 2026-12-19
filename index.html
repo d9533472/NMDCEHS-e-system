@@ -3615,7 +3615,7 @@ function openOutlookForEmail(){
 
 // ══ 📧 環保部門週報 ENV WEEKLY REPORT：收件者 / 開頭文字 / 現場照片 / KPI 圖 / 由系統寄出 ══
 //    GAS 觸發器：每週自動寄出（預設週一 09:00，設定頁可改成週一～週四任一整點）、每週五 15:00 寄提醒（見 追蹤事項週報-部署說明.md）
-let _mailCfg=null,_mcPhotos=[],_mcIncidents=[],_mcAttach=[],_mcBusy=false,_mcNormalizing=false,_mailCfgErr='';
+let _mailCfg=null,_mcPhotos=[],_mcIncidents=[],_mcSpecials=[],_mcAttach=[],_mcBusy=false,_mcNormalizing=false,_mailCfgErr='';
 const MC_LOCS=['Taichung','TungHsiao','Project','Offshore','Tienli','Environmental Monitoring'];
 const MC_DEFAULT_INTRO='<p>Dear Chris, Sam</p><p>Please refer to the attached weekly report from the ENV Department for this week.<br>You are also welcome to discuss with us if you have any suggestions or comments.<br>Thank you all for your continued support.</p><p>BR,<br>Paul Tong</p>';
 // GAS 的 /exec 會轉址到 googleusercontent，Google 端偶爾會回 404／429／5xx（不是程式錯），遇到就等一下再試
@@ -3662,7 +3662,7 @@ function mailCfgFromForm(){
     sendDay:+$('inMcSendDay').value||1,sendHour:+$('inMcSendHour').value,
     photos:_mcPhotos.map(p=>({fileId:p.fileId,url:p.url,title:p.title||'',location:p.location||'',date:p.date||'',uploadedAt:p.uploadedAt||'',framed:!!p.framed})),
     attachments:_mcAttach.map(a=>({fileId:a.fileId,name:a.name||'',size:a.size||0,mime:a.mime||'',uploadedAt:a.uploadedAt||''})),
-    incidents:mcIncClean(_mcIncidents)};
+    incidents:mcIncClean(_mcIncidents),specials:mcSevClean(_mcSpecials)};
 }
 // 自動寄出時間：星期（週一～週四）＋整點，台北時間
 const MC_DAYS=['週日','週一','週二','週三','週四'];
@@ -3682,6 +3682,7 @@ function fillMailCfgForm(c){
   _mcPhotos=(c.photos||[]).map(p=>Object.assign({},p));
   renderMcPhotos();renderMcKpi(c.kpi);
   _mcIncidents=(c.incidents||[]).map(x=>JSON.parse(JSON.stringify(x)));renderMcIncidents();
+  _mcSpecials=(c.specials||[]).map(x=>JSON.parse(JSON.stringify(x)));renderMcSpecials();
   _mcAttach=(c.attachments||[]).map(a=>Object.assign({},a));renderMcAttach();
   const ls=c.lastSentAt?new Date(c.lastSentAt).toLocaleString('zh-TW'):'尚未寄出過';
   // autoSkip 非空＝這一份週報已經寄過，下一次自動排程會略過（週末先寄的情況）
@@ -3800,6 +3801,57 @@ function restoreMcIncidents(){
   if(!add.length){showToast('上次寄出的事故都已經在清單裡了');return;}
   if(!confirm('把上次週報寄出的 '+add.length+' 筆事故搬回來？\n搬回後按「儲存設定」，就會出現在下一封週報。'))return;
   add.forEach(x=>_mcIncidents.push(JSON.parse(JSON.stringify(x))));renderMcIncidents();
+}
+// ── 特別事件（得獎、表揚…）：事故通報下方（金色底）；有填才出現，正式寄出後後端會清除並備份到 lastSentSpecials ──
+const MC_SEV_MAX=4;
+function mcSevNew(){return {id:'sev'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:'',date:todayS(),location:'',desc:'',photos:[]};}
+function mcSevClean(list){return (list||[]).map(x=>({id:x.id,title:(x.title||'').trim(),date:x.date||'',location:(x.location||'').trim(),desc:(x.desc||'').trim(),
+  photos:(x.photos||[]).filter(p=>p.fileId).map(p=>({fileId:p.fileId,url:p.url||''}))})).filter(x=>x.title||x.desc||x.photos.length);}
+function renderMcSpecials(){
+  const el=$('mcSpecials');if(!el)return;
+  const rb=$('mcSevRestoreBtn');if(rb)rb.style.display=(_mailCfg&&(_mailCfg.lastSentSpecials||[]).length)?'':'none';
+  if(!_mcSpecials.length){el.innerHTML='<div class="mc-sev-empty">本週沒有特別事件（不會出現在週報）。有得獎、表揚等好消息時按「＋ 新增特別事件」。</div>';return;}
+  el.innerHTML=_mcSpecials.map((x,i)=>{
+    const f=(k,ph,type)=>'<input class="form-input" type="'+(type||'text')+'" value="'+esc(x[k]||'')+'" placeholder="'+(ph||'')+'" oninput="mcSevSet('+i+',\''+k+'\',this.value)">';
+    const ph=(x.photos||[]).map((p,j)=>'<div class="mc-sev-ph"><img src="'+esc(p.url)+'" alt="" loading="lazy"><button type="button" title="移除" onclick="delMcSevPhoto('+i+','+j+')">✕</button></div>').join('');
+    return '<div class="mc-sev"><div class="mc-sev-h"><span>🏆 特別事件 #'+(i+1)+'</span><button type="button" class="mc-btn" style="color:var(--danger)" onclick="delMcSpecial('+i+')">🗑 刪除</button></div>'+
+      '<div class="mc-sev-grid"><div><label class="form-label">標題</label>'+f('title','例：榮獲 2026 年度環保績優獎')+'</div><div><label class="form-label">日期</label>'+f('date','','date')+'</div><div><label class="form-label">地點</label>'+f('location','例：台中市政府')+'</div></div>'+
+      '<div style="margin-top:10px"><label class="form-label">說明</label><textarea class="form-input" rows="3" placeholder="得獎內容、頒獎單位、感謝的人…" oninput="mcSevSet('+i+',\'desc\',this.value)">'+esc(x.desc||'')+'</textarea></div>'+
+      '<div style="margin-top:10px"><label class="form-label">照片（選填，最多 '+MC_SEV_MAX+' 張）</label><div class="mc-sev-phs">'+ph+
+        ((x.photos||[]).length<MC_SEV_MAX?'<button type="button" class="mc-sev-add" onclick="addMcSevPhotos('+i+')">＋<br>新增照片</button>':'')+'</div></div></div>';
+  }).join('');
+}
+function mcSevSet(i,k,v){if(_mcSpecials[i])_mcSpecials[i][k]=v;}
+function addMcSpecial(){_mcSpecials.push(mcSevNew());renderMcSpecials();}
+function delMcSpecial(i){if(!confirm('刪除特別事件 #'+(i+1)+'（含照片）？\n按「儲存設定」後才會生效。'))return;_mcSpecials.splice(i,1);renderMcSpecials();}
+function delMcSevPhoto(i,j){const x=_mcSpecials[i];if(!x||!confirm('移除這張照片？（儲存設定後才會生效）'))return;x.photos.splice(j,1);renderMcSpecials();}
+let _mcSevTarget=-1;
+function addMcSevPhotos(i){_mcSevTarget=i;$('mcSevInput').click();}
+async function handleMcSevPhotos(input){
+  const files=[...(input.files||[])];input.value='';const x=_mcSpecials[_mcSevTarget];if(!files.length||!x)return;
+  if(_mcBusy){showToast('⚠️ 還在上傳中，請稍候','err');return;}
+  const room=MC_SEV_MAX-(x.photos=x.photos||[]).length;
+  if(files.length>room)showToast('⚠️ 每個特別事件最多 '+MC_SEV_MAX+' 張，多的已略過','err');
+  _mcBusy=true;let okCount=0;
+  try{
+    const list=files.slice(0,Math.max(0,room));
+    for(let k=0;k<list.length;k++){
+      setMailCfgStatus('⏳ 上傳特別事件照片 '+(k+1)+'/'+list.length+'：'+list[k].name);
+      try{
+        const dataUrl=await fitImage16x9(list[k],1280,720,0.86);
+        const d=await uploadWeeklyFile('uploadWeeklyPhoto','special-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)+'.jpg',dataUrl);
+        x.photos.push({fileId:d.photo.fileId,url:d.photo.url});renderMcSpecials();okCount++;
+      }catch(e){console.error('special photo upload:',e);showToast('⚠️ '+list[k].name+' 上傳失敗：'+e.message,'err');}
+    }
+    if(okCount){setMailCfgStatus('✅ 已上傳 '+okCount+' 張','ok');await saveMailCfg(true);}
+  }finally{_mcBusy=false;}
+}
+function restoreMcSpecials(){
+  const last=(_mailCfg&&_mailCfg.lastSentSpecials)||[];if(!last.length)return;
+  const have=new Set(_mcSpecials.map(x=>x.id));const add=last.filter(x=>!have.has(x.id));
+  if(!add.length){showToast('上次寄出的特別事件都已經在清單裡了');return;}
+  if(!confirm('把上次週報寄出的 '+add.length+' 筆特別事件搬回來？\n搬回後按「儲存設定」，就會出現在下一封週報。'))return;
+  add.forEach(x=>_mcSpecials.push(JSON.parse(JSON.stringify(x))));renderMcSpecials();
 }
 // ── 現場照片 ──
 async function restoreMcPhotos(){
@@ -4001,7 +4053,7 @@ async function sendTrackerMailNow(testOnly){
       const c=await loadMailCfg();
       if(c){
         if(!$('mMailCfg').classList.contains('hidden'))fillMailCfgForm(c);
-        else{_mcPhotos=(c.photos||[]).map(p=>Object.assign({},p));_mcIncidents=(c.incidents||[]).map(x=>JSON.parse(JSON.stringify(x)));_mcAttach=(c.attachments||[]).map(a=>Object.assign({},a));}
+        else{_mcPhotos=(c.photos||[]).map(p=>Object.assign({},p));_mcIncidents=(c.incidents||[]).map(x=>JSON.parse(JSON.stringify(x)));_mcSpecials=(c.specials||[]).map(x=>JSON.parse(JSON.stringify(x)));_mcAttach=(c.attachments||[]).map(a=>Object.assign({},a));}
         if(d.photos)showToast('📦 已封存 '+d.photos+' 張現場照片到 Drive「已寄出」資料夾');
       }
     }
@@ -5139,6 +5191,17 @@ function hideLoad(){const s=$('loadingScreen');if(!s)return;s.classList.add('fad
 .mc-inc-trk{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}.mc-inc-trk th{text-align:left;font-weight:600;color:var(--muted);padding:4px 6px;font-size:11px}.mc-inc-trk td{padding:3px 4px;vertical-align:top}.mc-inc-trk .form-input{padding:6px 8px;font-size:12px}
 @media(max-width:640px){.mc-inc-trk thead{display:none}.mc-inc-trk tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;border-bottom:1px dashed #fecaca;padding:6px 0}.mc-inc-trk td{width:auto!important}.mc-inc-trk td:first-child{grid-column:1/-1}}
 .mc-inc-empty{font-size:12px;color:#b91c1c;opacity:.75;padding:6px 2px}
+.mc-sev-sec{background:#fffbeb;border-color:#fde68a}.mc-sev-sec .mc-sec-h b{color:#b45309}
+.mc-sev{border:1px solid #fde68a;border-left:5px solid #d97706;border-radius:10px;background:#fff;padding:12px 14px;margin-bottom:10px}
+.mc-sev-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-weight:700;color:#b45309;font-size:13px}
+.mc-sev-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}@media(max-width:760px){.mc-sev-grid{grid-template-columns:1fr 1fr}.mc-sev-grid>div:first-child{grid-column:1/-1}}
+.mc-sev textarea.form-input{resize:vertical;min-height:64px}
+.mc-sev-phs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:640px){.mc-sev-phs{grid-template-columns:1fr 1fr}}
+.mc-sev-ph{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#f1f5f9;border:1px solid #fde68a}
+.mc-sev-ph img{width:100%;height:100%;object-fit:cover;display:block}
+.mc-sev-ph button{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(185,28,28,.9);color:#fff;font-size:12px;cursor:pointer}
+.mc-sev-add{aspect-ratio:16/9;border-radius:8px;border:1.5px dashed #f59e0b;background:#fffbeb;color:#b45309;font-weight:700;font-size:12px;cursor:pointer;line-height:1.4}
+.mc-sev-empty{font-size:12px;color:#b45309;opacity:.8;padding:6px 2px}
 .mc-att-list{display:flex;flex-direction:column;gap:6px}.mc-att{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card)}.mc-att-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-size:13px;text-decoration:none}.mc-att-n:hover{color:var(--accent2);text-decoration:underline}.mc-att small{color:var(--muted);font-size:11px;white-space:nowrap}
 .mc-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .mc-photo{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}
@@ -5167,7 +5230,7 @@ function hideLoad(){const s=$('loadingScreen');if(!s)return;s.classList.add('fad
   <div class="modal-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>📧 環保部門週報設定 <small style="font-weight:500;color:var(--muted);font-size:12px">ENV WEEKLY REPORT</small></span><span id="mcLastSent" style="font-size:11px;color:var(--muted);font-weight:500"></span></div>
   <div class="modal-form" style="gap:12px">
     <div style="padding:10px 14px;border-radius:10px;background:var(--accent-light);border:1px solid rgba(22,163,74,.2);font-size:12px;color:var(--text2);line-height:1.7">
-      <b>每<span class="mcSchedTxt">週一 09:00</span></b>（台北時間，可在下方 ① 更改）自動寄出主旨為 <b>ENV WEEKLY REPORT (上週一~上週日)</b> 的週報：開頭文字 → KPI 卡片 →（有填才會出現）事故通報 → 改善單狀態（含 KPI 總結圖附件）→ 追蹤事項 → 現場照片 →（有放才會附上）其他附件，中文內容會自動加上英文小字。<br>
+      <b>每<span class="mcSchedTxt">週一 09:00</span></b>（台北時間，可在下方 ① 更改）自動寄出主旨為 <b>ENV WEEKLY REPORT (上週一~上週日)</b> 的週報：開頭文字 → KPI 卡片 →（有填才會出現）事故通報、特別事件 → 改善單狀態（含 KPI 總結圖附件）→ 追蹤事項 → 現場照片 →（有放才會附上）其他附件，中文內容會自動加上英文小字。<br>
       <b>每週五 15:00</b> 會寄提醒信，提醒更新照片與 KPI 總結圖。排程讀的是<b>已儲存</b>的設定。<br>
       <b>⚠️ 寄不出去時</b>（任何原因：信太大、額度用完、收件者設錯、排程當掉…）系統會自動寄一封失敗通知到 <b>paul.tong@nmdc-group.com</b>，信裡有錯誤原因與處理方式；可按下方「⚠️ 測試失敗通知」先確認收得到。
     </div>
@@ -5204,6 +5267,13 @@ function hideLoad(){const s=$('loadingScreen');if(!s)return;s.classList.add('fad
       <div class="mc-sec-h"><b>③ 事故通報（選填）</b><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><small>有填才會出現在週報 KPI 卡片正下方（淺紅底）</small><button type="button" class="mc-btn" id="mcIncRestoreBtn" onclick="restoreMcIncidents()" title="把上一次週報寄出的事故搬回來（例如要補寄或繼續追蹤）" style="display:none">↩ 還原上次寄出</button><button type="button" class="mc-btn" onclick="addMcIncident()">＋ 新增事故</button></div></div>
       <div id="mcIncidents"></div>
       <div class="mc-note" style="margin-top:8px">一週可以登錄多筆，週報依順序列出。<b>週報正式寄出後，這次寄出的事故會自動從這裡清除</b>（測試信不會清除）；要補寄或繼續追蹤，按「↩ 還原上次寄出」搬回來。修改後按「儲存設定」才會生效。</div>
+    </div>
+
+    <div class="mc-sec mc-sev-sec">
+      <div class="mc-sec-h"><b>🏆 特別事件 Special Event（選填）</b><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><small>得獎、表揚等好消息；有填才會出現在週報事故通報下方（金色底）</small><button type="button" class="mc-btn" id="mcSevRestoreBtn" onclick="restoreMcSpecials()" title="把上一次週報寄出的特別事件搬回來" style="display:none">↩ 還原上次寄出</button><button type="button" class="mc-btn" onclick="addMcSpecial()">＋ 新增特別事件</button></div></div>
+      <input type="file" id="mcSevInput" accept="image/*" multiple style="display:none" onchange="handleMcSevPhotos(this)">
+      <div id="mcSpecials"></div>
+      <div class="mc-note" style="margin-top:8px">可以登錄多筆，週報依順序列出，照片兩欄顯示。<b>週報正式寄出後，這次寄出的特別事件會自動從這裡清除</b>（測試信不會清除）；要補寄按「↩ 還原上次寄出」搬回來。修改後按「儲存設定」才會生效。</div>
     </div>
 
     <div class="mc-sec">

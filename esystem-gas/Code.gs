@@ -472,6 +472,7 @@ function doGet(e) {
       // 預覽用：cid 圖片換成 Drive 網址
       var htmlPv = pv.html.replace(/src="cid:logo"/g, 'src="' + nmdcLogoDataUrl_() + '"').replace(/src="cid:kpi"/g, 'src="' + ((cfgNow.kpi && cfgNow.kpi.url) || 'https://drive.google.com/thumbnail?id=') + '"');
       (pv.photoList || []).forEach(function(p, i) { htmlPv = htmlPv.replace('src="cid:photo' + (i - (i % 2)) + (i % 2) + '"', 'src="' + (p.url || '') + '"'); });
+      (pv.specialList || []).forEach(function(x, i) { x.photos.forEach(function(p, n) { htmlPv = htmlPv.replace('src="cid:sev' + i + '_' + n + '"', 'src="' + (p.url || '') + '"'); }); });
       return jsonOut_({ok:true, subject: pv.subject, html: htmlPv, total: pv.total, overdue: pv.overdue, ncr: pv.ncr, photos: pv.photos, kpi: pv.kpi, range: pv.range});
     } catch(err) { return jsonOut_({ok:false, error:err.message}); }
   }
@@ -1072,7 +1073,8 @@ var MAIL_DEFAULT_CFG = {
   sendHour:        9,      // 自動寄出的整點：0～23
   photos:          [],     // [{fileId, url, title, location, date, uploadedAt}]
   attachments:     [],     // 其他附件 [{fileId, name, size, mime, uploadedAt}]
-  incidents:       []      // 事故通報 [{id, type, at, location, contractor, desc, action, tracks:[{item, owner, due, status}]}]
+  incidents:       [],     // 事故通報 [{id, type, at, location, contractor, desc, action, tracks:[{item, owner, due, status}]}]
+  specials:        []      // 特別事件（得獎、表揚…）[{id, title, date, location, desc, photos:[{fileId, url}]}]
 };
 
 // ── 寄送時間 ──
@@ -1154,6 +1156,8 @@ function getMailConfig_() {
     incidents:       Array.isArray(cfg.incidents) ? cfg.incidents : [],
     attachments:     Array.isArray(cfg.attachments) ? cfg.attachments : [],
     lastSentIncidents: Array.isArray(cfg.lastSentIncidents) ? cfg.lastSentIncidents : [],
+    specials:        Array.isArray(cfg.specials) ? cfg.specials : [],
+    lastSentSpecials: Array.isArray(cfg.lastSentSpecials) ? cfg.lastSentSpecials : [],
     lastSentAt:      cfg.lastSentAt || '',
     lastSentRange:   cfg.lastSentRange || '',
     autoSkip:        weeklySkipReason_(cfg),     // 非空字串 = 下一次自動排程會略過，設定頁要讓人看得到
@@ -1171,6 +1175,7 @@ function saveMailConfig_(cfg) {
              location: String(p.location || ''), date: String(p.date || ''), uploadedAt: String(p.uploadedAt || ''), framed: !!p.framed };
   }).filter(function(p){ return p.fileId; }) : (old.photos || []);
   var incidents = Array.isArray(cfg.incidents) ? cleanIncidents_(cfg.incidents) : (old.incidents || []);
+  var specials = Array.isArray(cfg.specials) ? cleanSpecials_(cfg.specials) : (old.specials || []);
   var atts = Array.isArray(cfg.attachments) ? cfg.attachments.map(function(a) {
     return { fileId: String(a.fileId || ''), name: String(a.name || '').slice(0, 200), size: +a.size || 0, mime: String(a.mime || ''), uploadedAt: String(a.uploadedAt || '') };
   }).filter(function(a){ return a.fileId; }) : (old.attachments || []);
@@ -1189,10 +1194,20 @@ function saveMailConfig_(cfg) {
     incidents:       incidents,
     attachments:     atts,
     lastSentIncidents: old.lastSentIncidents || [],
+    specials:        specials,
+    lastSentSpecials: old.lastSentSpecials || [],
     lastSentAt:      old.lastSentAt || '',
     lastSentRange:   old.lastSentRange || '',
     updatedAt:       new Date().toISOString()
   };
+  // 特別事件被刪掉的照片也丟垃圾桶（上次寄出的備份還用得到的不丟，「↩ 還原」要用）
+  var sevKeep = {};
+  specials.concat(clean.lastSentSpecials).forEach(function(x) { (x.photos || []).forEach(function(p){ sevKeep[p.fileId] = 1; }); });
+  (old.specials || []).forEach(function(x) {
+    (x.photos || []).forEach(function(p) {
+      if (p && p.fileId && !sevKeep[p.fileId]) { try { DriveApp.getFileById(p.fileId).setTrashed(true); } catch(e) {} }
+    });
+  });
   // 被移除的照片／附件：Drive 檔案丟到垃圾桶
   (old.photos || []).forEach(function(p) {
     if (p && p.fileId && !photos.some(function(q){ return q.fileId === p.fileId; })) {
@@ -1216,8 +1231,22 @@ function saveMailConfig_(cfg) {
   if (trigErr) out.triggerError = trigErr;
   return out;
 }
-function markMailSent_(sentPhotos, range, sentIncidents, sentAttach) {
+function markMailSent_(sentPhotos, range, sentIncidents, sentAttach, sentSpecials) {
   var cfg = readJsonCell_(MAIL_CFG_CELL) || {};
+  // 特別事件：同事故通報，寄出後清掉並備份到 lastSentSpecials。
+  // 照片留在原資料夾不封存——放進「已寄出」的話，「↩ 還原上次封存」會把它們當成現場照片搬回來
+  var sevIds = (sentSpecials || []).map(function(x){ return x.id; });
+  if (sevIds.length) {
+    cfg.specials = (cfg.specials || []).filter(function(x){ return sevIds.indexOf(x.id) < 0; });
+    // 被這次蓋掉的舊備份：沒人再用的照片丟垃圾桶
+    var keep = {};
+    sentSpecials.concat(cfg.specials).forEach(function(x) { (x.photos || []).forEach(function(p){ keep[p.fileId] = 1; }); });
+    (cfg.lastSentSpecials || []).forEach(function(x) {
+      (x.photos || []).forEach(function(p) { if (p && p.fileId && !keep[p.fileId]) { try { DriveApp.getFileById(p.fileId).setTrashed(true); } catch(e) {} } });
+    });
+    cfg.lastSentSpecials = sentSpecials;
+    Logger.log('已清除 ' + sevIds.length + ' 筆特別事件（備份於 lastSentSpecials）');
+  }
   // 事故通報：這次寄出的從待寄清單移除，備份一份到 lastSentIncidents（設定頁「↩ 還原上次寄出」用）
   var incIds = (sentIncidents || []).map(function(x){ return x.id; });
   if (incIds.length) {
@@ -1699,6 +1728,60 @@ function trkIncidentsHtml_(list, today, doTr) {
           '<td bgcolor="' + bg + '" style="' + TD + '"><table cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="' + st.bg + '" style="background-color:' + st.bg + ';padding:3px 8px;' + TRK_FONT + '">' +
             trkP_(st.zh, 'font-size:12px;font-weight:bold;color:' + st.color + ';white-space:nowrap;') + trkP_(st.en, 'font-size:10px;color:' + st.color + ';white-space:nowrap;') + '</td></tr></table></td></tr>';
       });
+      h += '</table>';
+    }
+    h += '</td></tr></table>';
+  });
+  return h + '</td></tr></table>';
+}
+
+// ── 特別事件（得獎、表揚、重要訪視…；事故通報下方，金色底；有填才出現） ──
+var SEV_MAX_PHOTOS = 4;
+function cleanSpecials_(list) {
+  var str = function(v, max) { return String(v == null ? '' : v).trim().slice(0, max); };
+  return (Array.isArray(list) ? list : []).map(function(x, i) {
+    x = x || {};
+    return {
+      id:       str(x.id, 40) || ('sev' + Date.now().toString(36) + i),
+      title:    str(x.title, 200),
+      date:     str(x.date, 10),
+      location: str(x.location, 200),
+      desc:     str(x.desc, 4000),
+      photos:   (Array.isArray(x.photos) ? x.photos : []).map(function(p) {
+        p = p || {}; return { fileId: str(p.fileId, 100), url: str(p.url, 500) };
+      }).filter(function(p){ return p.fileId; }).slice(0, SEV_MAX_PHOTOS)
+    };
+  }).filter(function(x){ return x.title || x.desc || x.photos.length; });
+}
+// 照片 cid：sev<事件序>_<照片序>
+function trkSpecialsHtml_(list, doTr) {
+  var gold = '#b45309';
+  var h = trkSpacer_(28) + '<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
+    '<td bgcolor="#fffbeb" style="background-color:#fffbeb;border:1px solid #fde68a;border-left:5px solid #d97706;padding:16px 18px 6px;' + TRK_FONT + '">';
+  h += trkP_('🏆 特別事件 <span style="color:' + gold + ';' + TRK_FONT + '">Special Event</span>', 'font-size:16px;font-weight:bold;color:#78350f;letter-spacing:.3px;');
+  var LBL = 'font-size:10px;font-weight:bold;color:' + gold + ';letter-spacing:1px;';
+  list.forEach(function(x, i) {
+    h += '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px 0 10px;"><tr>' +
+      '<td bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid #fde68a;padding:14px 16px;' + TRK_FONT + '">';
+    h += trkZhEn_(x.title || '特別事件', 'font-size:16px;font-weight:bold;color:#78350f;', 'font-size:12px;', doTr);
+    var meta = [];
+    if (x.date) meta.push('🗓 ' + trkEsc_(x.date) + '（' + trkWeekdayZh_(x.date) + '）');
+    if (x.location) meta.push('📍 ' + trkEsc_(x.location) + (doTr && tr_(x.location) ? ' <span style="color:#8a97a8;' + TRK_FONT + '">' + trkEsc_(tr_(x.location)) + '</span>' : ''));
+    if (meta.length) h += trkP_(meta.join('　·　'), 'font-size:12px;color:#92400e;margin-top:6px;');
+    if (x.desc) {
+      h += '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;"><tr><td style="border-top:1px dashed #fde68a;padding:10px 0 0;' + TRK_FONT + '">' +
+        trkP_('說明 DETAILS', LBL) + trkIncLines_(x.desc, doTr) + '</td></tr></table>';
+    }
+    if (x.photos.length) {
+      h += '<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px;">';
+      for (var k = 0; k < x.photos.length; k += 2) {
+        h += '<tr>';
+        [k, k + 1].forEach(function(n, j) {
+          h += '<td class="stat" width="50%" valign="top" style="padding:0 ' + (j ? '0 10px 5px' : '5px 10px 0') + ';">' +
+            (x.photos[n] ? '<img src="cid:sev' + i + '_' + n + '" width="290" height="163" alt="" style="width:100%;max-width:290px;height:auto;display:block;border:1px solid #fde68a;">' : '&nbsp;') + '</td>';
+        });
+        h += '</tr>';
+      }
       h += '</table>';
     }
     h += '</td></tr></table>';
@@ -2258,6 +2341,21 @@ function buildTrackerMail_(opts) {
   var incidents = cleanIncidents_(mc.incidents);
   if (incidents.length) add(trkIncidentsHtml_(incidents, today, doTr));
 
+  // 特別事件（事故通報下方，金色底；有填才出現，一定保留不省略）
+  var specials = cleanSpecials_(mc.specials);
+  if (!opts.noBlobs) specials.forEach(function(x, i) {
+    x.photos.forEach(function(p, n) {
+      var cid = 'sev' + i + '_' + n;
+      try {
+        var b = DriveApp.getFileById(p.fileId).getBlob(); b.setName(cid + '.jpg');
+        inline[cid] = b;
+        trkAddShrinkable_(sizeCtl, p.fileId, b, TRK_PHOTO_WIDTHS, inline, cid);
+      } catch(e) { Logger.log('特別事件照片讀取失敗：' + p.fileId + ' ' + e.message); p.missing = true; }
+    });
+    x.photos = x.photos.filter(function(p){ return !p.missing; });
+  });
+  if (specials.length) add(trkSpecialsHtml_(specials, doTr));
+
   // 改善單
   add(trkSectionTitle_('🛠️', '改善單狀態', 'Improvement Notice Status',
     (kpiOk ? '<b>📎 統計表如附件</b>（改善單 KPI 總結圖）· Statistics: see the attached KPI summary image' + (kpiSource === 'slides' ? '，系統依最新資料自動產生' : '') + '<br>' : '') +
@@ -2375,7 +2473,8 @@ function buildTrackerMail_(opts) {
            bodyBytes: bodyBytes, trimmed: trim.dropped,
            total: total, overdue: overdue.length, thisWeek: thisWeek.length, ncr: ncr.length,
            photos: photos.length, photoList: photos, kpi: kpiOk, kpiSource: kpiSource,
-           incidents: incidents.length, incidentList: incidents, attachList: attachList };
+           incidents: incidents.length, incidentList: incidents, attachList: attachList,
+           specials: specials.length, specialList: specials };
 }
 
 // ── 寄送失敗警示信 ──
@@ -2485,9 +2584,9 @@ function sendTrackerMail_(testTo, source) {
       '收件者：' + to + (cc ? '（CC ' + cc + '）' : '') + (m ? '　·　內文 ' + Math.round(m.bodyBytes / 1024) + 'KB、照片 ' + m.photos + ' 張' : '　·　組信階段就失敗了'));
     throw new Error(msg);
   }
-  if (!testTo) markMailSent_(m.photoList, m.range, m.incidentList, m.attachList);
+  if (!testTo) markMailSent_(m.photoList, m.range, m.incidentList, m.attachList, m.specialList);
   var quota = -1; try { quota = MailApp.getRemainingDailyQuota(); } catch(e) {}
-  var note = (m.incidents ? '事故 ' + m.incidents + ' 筆，' : '') + (m.attachList && m.attachList.length ? '其他附件 ' + m.attachList.length + ' 個，' : '') + '待辦 ' + m.total + '，逾期 ' + m.overdue + '，改善單 ' + ((m.ncr && m.ncr.open != null) ? m.ncr.open : '-') + '，照片 ' + m.photos + ' 張，KPI 圖' + (m.kpi ? '有' : '無') + (m.kpiSource ? '（' + m.kpiSource + '）' : '') +
+  var note = (m.incidents ? '事故 ' + m.incidents + ' 筆，' : '') + (m.specials ? '特別事件 ' + m.specials + ' 筆，' : '') + (m.attachList && m.attachList.length ? '其他附件 ' + m.attachList.length + ' 個，' : '') + '待辦 ' + m.total + '，逾期 ' + m.overdue + '，改善單 ' + ((m.ncr && m.ncr.open != null) ? m.ncr.open : '-') + '，照片 ' + m.photos + ' 張，KPI 圖' + (m.kpi ? '有' : '無') + (m.kpiSource ? '（' + m.kpiSource + '）' : '') +
              (m.size ? '，圖片 ' + trkMB_(m.size.after) + (m.size.shrunk ? '（自 ' + trkMB_(m.size.before) + ' 自動縮小 ' + m.size.shrunk + ' 張）' : '') : '') +
              '，內文 ' + Math.round(m.bodyBytes / 1024) + 'KB' + ((m.trimmed && m.trimmed.length) ? '（已省略：' + m.trimmed.join('、') + '）' : '');
   logMail_({ type: type, source: src, to: to, cc: cc, subject: opt.subject, ok: true, note: note });
