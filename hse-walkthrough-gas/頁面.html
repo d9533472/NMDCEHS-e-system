@@ -145,6 +145,11 @@ body{font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;color:#
 .sorts button{font-family:inherit;font-size:12px;font-weight:800;padding:6px 12px;border-radius:999px;border:0;
  background:#e6ebf0;color:#5a6b7c;cursor:pointer}
 .sorts button.on{background:#002038;color:#fff}
+.lflt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+.lflt select,.lflt input{padding:8px 10px;font-size:14px;border-radius:11px;border-color:#d3dde8;box-shadow:none}
+.lflt select.on,.lflt input.on{border-color:#00B050;background:#f1fbf5}
+.lflt .q{grid-column:1/-1;display:flex;gap:6px}
+.lflt .q input{flex:1}
 .rows{background:#fff;border:1px solid #e8ecf1;border-radius:16px;overflow:hidden;
  box-shadow:0 1px 3px rgba(16,24,40,.04),0 8px 20px rgba(16,24,40,.05)}
 .lr{display:grid;grid-template-columns:5px 20px 46px minmax(0,1fr) auto;align-items:center;gap:10px;
@@ -387,6 +392,11 @@ details summary::-webkit-details-marker{display:none}
    <button id="so_date" onclick="setSort('date')" data-i="soDate"></button>
    <button id="so_con" onclick="setSort('con')" data-i="soCon"></button>
   </div>
+  <div class="lflt">
+   <select id="lf_rep" onchange="setLF()"></select>
+   <select id="lf_con" onchange="setLF()"></select>
+   <div class="q"><input id="lf_q" type="search" oninput="setLF()" data-p="lfQ"><button class="chipx" id="lf_clr" onclick="clrLF()" data-i="lfClr" style="display:none"></button></div>
+  </div>
  </div>
 
  <div class="mask" id="mRep" onclick="maskClick(event,'rep')">
@@ -566,7 +576,8 @@ details summary::-webkit-details-marker{display:none}
    <label data-i="cMembers"></label><textarea id="c_members" style="height:60px"></textarea>
    <div class="hint" data-i="cMembersH"></div>
    <label data-i="cAction"></label><textarea id="c_actionBy" style="height:86px"></textarea>
-   <label data-i="cContractors"></label><textarea id="c_contractors" style="height:76px"></textarea>
+   <label data-i="cContractors"></label><textarea id="c_contractors" style="height:76px" readonly></textarea>
+   <div class="hint" data-i="cConH"></div>
    <label data-i="cHazards"></label><textarea id="c_hazards" style="height:150px"></textarea>
    <div class="hint" data-i="cHazardsH"></div>
    <label data-i="cProject"></label><input id="c_project">
@@ -599,6 +610,9 @@ details summary::-webkit-details-marker{display:none}
    <input id="c_smToken" type="password" autocomplete="off">
    <div class="hint" id="smState"></div>
    <button class="btn btn2" onclick="saveSmToken()" data-i="cSmSave" style="margin:8px 0 0"></button>
+   <label data-i="cSmL"></label>
+   <div class="hint" id="smListState"></div>
+   <button class="btn btn2" onclick="smSyncLists(this)" data-i="cSmSync" style="margin:8px 0 0"></button>
    </div>
   </div>
  </div>
@@ -618,7 +632,8 @@ var EDIT="", AFID="", TRB=0, BUSY=0;
 var REP_OTHER="__other__";
 var DATE0="<?!= DATE ?>";              // 通知信連結帶的 &d=，直接開到那一天
 var EID0="<?!= EID ?>";                // 通知信「編輯這一筆」帶的 &e=，第一次載入完就打開那筆的編輯表單
-var MODE="day", LIST=[], SORT="over", OPENID="", LSEQ=0;   // MODE：day＝按日期看、list＝上方按鈕的跨日期清單
+var MODE="day", LIST=[], SORT="over", OPENID="", LSEQ=0;
+var LF={rep:"",con:"",q:""};             // 清單模式的篩選：填報人、承包商（"-"＝未填）、關鍵字   // MODE：day＝按日期看、list＝上方按鈕的跨日期清單
 var CAL={}, CALM="";                    // CAL：日期 → [總數, 未結案, 承包商填報]；CALM：日曆目前顯示的月份 YYYY-MM
 
 var L={zh:{
@@ -672,6 +687,7 @@ var L={zh:{
  smWait:"等待上傳", smDoing:"上傳中…", smOk:"✓ 已上傳", smFix:"請先選好標示紅框的欄位", smUpd:"已上傳過，這次會更新同一列",
  smPh:" 張照片", smDone1:"上傳完成：成功 ", smDone2:" 筆，失敗 ", smDone3:" 筆",
  smTag:"☁ 已上傳 ", smTagC:"☁ 上傳後有修改", smNoTok:"請先在設定貼上 Smartsheet 權杖",
+ cSmL:"承攬商／工作內容清單", cSmSync:"☁ 從 Smartsheet 更新清單", cSmSyncH:"承攬商和工作內容的選項直接用 Smartsheet（SOC sheet）的下拉選單，打開系統時每小時自動更新一次；改完 Smartsheet 想馬上套用就按下面這顆。", smLast:"上次更新：", smSyncOk:"已更新：承攬商 ", smSyncOk2:" 個、工作內容 ", smSyncOk3:" 個", smSyncRen:"；改名 ", cConH:"這份清單從 Smartsheet 同步，要增減請到 Smartsheet 改（見下方「承攬商／工作內容清單」）。",
  cSm:"Smartsheet API 權杖", cSmSave:"儲存權杖", smOn:"已設定。權杖只會存在後端，這裡不會顯示；要更換時直接貼上新的。", smOff:"尚未設定。",
  okPhotoClosed:"照片已上傳，已自動結案 ✓（日期可在卡片上改）",
  etit:"匯出當日報告 Daily Report",
@@ -706,6 +722,7 @@ var L={zh:{
  sumN:" 筆數", sOpenN:"開放 ", sClosedN:"結案 ", sConN:"承包商填 ", sSmN:"☁ 已上傳 ",
  lAll:"所有日期", lN:" 筆", lBack:"✕ 回日期檢視",
  soOver:"逾期優先", soDate:"日期新→舊", soCon:"依承包商",
+ lfRep:"全部填報人", lfCon:"全部承包商", lfQ:"🔍 搜尋關鍵字（缺失內容、改善建議、權責…）", lfClr:"清除篩選",
  lNone:"沒有符合的紀錄", noCon:"未填承包商", tDue:"預定 ", tSrc:"承包商填報", ovD:" 天",
  hzN:"未填危害", eidMiss:"找不到這筆紀錄（可能已刪除或改了日期）",
  odb1:"有 ", odb2:" 筆改善單已逾期未改善", odbGo:"查看 →",
@@ -768,6 +785,7 @@ var L={zh:{
  smWait:"Waiting", smDoing:"Uploading…", smOk:"✓ Uploaded", smFix:"Complete the fields marked in red", smUpd:"Already uploaded; this updates the same row",
  smPh:" photos", smDone1:"Upload finished: ", smDone2:" succeeded, ", smDone3:" failed",
  smTag:"☁ Uploaded ", smTagC:"☁ Changed since upload", smNoTok:"Enter the Smartsheet token in Settings first",
+ cSmL:"Contractor / operation lists", cSmSync:"☁ Update lists from Smartsheet", cSmSyncH:"Contractor and operation options come straight from the Smartsheet (SOC sheet) drop-downs and refresh automatically every hour when the system opens. Press the button below to apply Smartsheet changes right away.", smLast:"Last update: ", smSyncOk:"Updated: ", smSyncOk2:" contractors, ", smSyncOk3:" operations", smSyncRen:"; renamed ", cConH:"This list is synced from Smartsheet; add or remove contractors there (see “Contractor / operation lists” below).",
  cSm:"Smartsheet API token", cSmSave:"Save token", smOn:"Set. The token stays on the server and is not shown here; paste a new one to replace it.", smOff:"Not set.",
  okPhotoClosed:"Photos uploaded, closed out ✓ (date editable on the card)",
  etit:"Daily Report Export",
@@ -802,6 +820,7 @@ var L={zh:{
  sumN:" total", sOpenN:"Open ", sClosedN:"Closed ", sConN:"By contractor ", sSmN:"☁ Uploaded ",
  lAll:"All dates", lN:"", lBack:"✕ Back to daily view",
  soOver:"Overdue first", soDate:"Newest first", soCon:"By contractor",
+ lfRep:"All reporters", lfCon:"All contractors", lfQ:"🔍 Search keywords (finding, action, owner…)", lfClr:"Clear filters",
  lNone:"No matching findings", noCon:"No contractor", tDue:"Target ", tSrc:"Contractor report", ovD:" d",
  hzN:"No hazard type", eidMiss:"That finding was not found (deleted or moved to another date)",
  odb1:"", odb2:" finding(s) overdue and not yet fixed", odbGo:"View →",
@@ -850,7 +869,7 @@ function load(){
   // 表單沒開也不在編輯中時，讓新增用的巡查日跟著上面切換的日期走。
   if(!EDIT&&!isOpen("rep"))$("f_date").value=$("dt").value||TODAY;
   CFG=r.config; COUNTS=r.counts; DATA=r.records; DATES=r.dates||[]; CAL=r.cal||{};
-  SMREADY=!!r.smReady;smTokenUi();
+  SMREADY=!!r.smReady;smTokenUi();SMLAT=r.smListsAt||"";smListUi();
   buildOptions(); buildDateOpts(); fillCfgForm(); paint();
   if(EID0){
    var eid=EID0;EID0="";
@@ -872,7 +891,7 @@ function flt(f){
  kpiAct();paint();loadList();
  try{window.scrollTo(0,0)}catch(e){}
 }
-function backDay(){MODE="day";FILTER="";OPENID="";kpiAct();paint()}
+function backDay(){MODE="day";FILTER="";OPENID="";LF={rep:"",con:"",q:""};$("lf_q").value="";kpiAct();paint()}
 function kpiAct(){
  document.querySelectorAll(".kpi").forEach(function(el,i){
   el.classList.toggle("act",MODE==="list"&&["","Open","Closed","overdue","nosm"][i]===FILTER);
@@ -890,6 +909,26 @@ function loadList(){
   if(seq!==LSEQ)return;
   $("list").innerHTML='<div class="muted">'+esc(t("lfail"))+'<br><small>'+esc(e&&e.message||e)+'</small></div>';
  }).hseList(KEY,f);
+}
+function setLF(){LF={rep:$("lf_rep").value,con:$("lf_con").value,q:$("lf_q").value.trim()};paintList()}
+function clrLF(){LF={rep:"",con:"",q:""};$("lf_q").value="";paintList()}
+/** 依填報人／承包商／關鍵字（空白分隔＝每個字都要有）過濾 LIST。 */
+function lfMatch(x){
+ if(LF.rep&&(x.reporter||"")!==LF.rep)return false;
+ if(LF.con&&(x.contractor||"-")!==LF.con)return false;
+ if(!LF.q)return true;
+ var s=[x.obsZh,x.obsEn,x.recZh,x.recEn,x.actionBy,x.contractor,x.reporter,x.hazard,x.operation,x.obsType,x.project,x.date,"#"+(x.sn||"")]
+  .join(" ").toLowerCase();
+ return LF.q.toLowerCase().split(/\s+/).every(function(w){return s.indexOf(w)>=0});
+}
+/** 下拉選單的選項取自目前載入的紀錄；選中的值就算不在清單裡也保留。 */
+function lfOpts(id,all,vals,cur,noneLbl){
+ var u={};vals.forEach(function(v){u[v]=1});if(cur)u[cur]=1;
+ var ks=Object.keys(u).sort(function(a,b){return a==="-"?1:b==="-"?-1:a.localeCompare(b)});
+ $(id).innerHTML='<option value="">'+esc(all)+'</option>'+ks.map(function(v){
+  return '<option value="'+esc(v)+'"'+(v===cur?" selected":"")+'>'+esc(v==="-"?noneLbl:v)+'</option>';
+ }).join("");
+ $(id).classList.toggle("on",!!cur);
 }
 function setSort(k){SORT=k;try{localStorage.setItem("HSEWT_SORT",k)}catch(e){}paint()}
 function rowTog(id){OPENID=(OPENID===id)?"":id;paint()}
@@ -914,7 +953,11 @@ function sortList(list){
  });
 }
 function paintList(){
- var list=sortList(LIST.slice());
+ lfOpts("lf_rep",t("lfRep"),LIST.map(function(x){return x.reporter}).filter(String),LF.rep,"");
+ lfOpts("lf_con",t("lfCon"),LIST.map(function(x){return x.contractor||"-"}),LF.con,t("noCon"));
+ $("lf_q").classList.toggle("on",!!LF.q);
+ $("lf_clr").style.display=(LF.rep||LF.con||LF.q)?"":"none";
+ var list=sortList(LIST.filter(lfMatch));
  var k={"":"kAll",Open:"kOpen",Closed:"kClosed",overdue:"kOver",nosm:"kNoSm"}[FILTER];
  var col={"":"#1b3a5c",Open:"#c07a18",Closed:"#1b6e3c",overdue:"#c62828",nosm:"#1f6fbf"}[FILTER];
  // 未上傳 SOC：多一顆「全選這些」，勾完用底下的上傳列一次傳
@@ -1770,6 +1813,22 @@ function smGo(){
   }).hseSmUpload(KEY,id,$("smt_"+id).value,$("smo_"+id).value);
  }
  next();
+}
+var SMLAT="";
+function smListUi(){$("smListState").textContent=t("cSmSyncH")+(SMLAT?" "+t("smLast")+SMLAT:"")}
+function smSyncLists(b){
+ if(!SMREADY){toast(t("smNoTok"));return}
+ b.disabled=true;
+ google.script.run.withSuccessHandler(function(r){
+  b.disabled=false;
+  if(!r||!r.ok){toast(t("fail")+((r&&r.error)||"?"));return}
+  CFG=r.config;SMLAT=r.at||"";$("c_members").dataset.filled="";
+  $("f_con").dataset.sig="";$("f_oper").dataset.sig="";
+  buildOptions();fillCfgForm();smListUi();
+  var ren=Object.keys(r.renamed||{}).map(function(k){return k+" → "+r.renamed[k]}).join("、");
+  toast(t("smSyncOk")+r.contractors+t("smSyncOk2")+r.operations+t("smSyncOk3")+(ren?t("smSyncRen")+ren:""));
+  if(MODE==="day")load();
+ }).withFailureHandler(function(e){b.disabled=false;toast(t("fail")+(e&&e.message||e))}).hseSmSyncLists(KEY);
 }
 function smTokenUi(){$("smState").textContent=t(SMREADY?"smOn":"smOff")}
 function saveSmToken(){

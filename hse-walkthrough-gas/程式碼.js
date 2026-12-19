@@ -372,6 +372,8 @@ function hseBoot(key, date) {
   auth_(key);
   var r = ensure_();
   var ss = r.ss;
+  // 距上次同步超過一小時就先跟 Smartsheet 對一次清單；失敗不影響開啟
+  try { smSyncLists_(ss, false); } catch (e) { console.warn('Smartsheet 清單同步：' + (e.message || e)); }
   var cfg = cfg_(ss);
   var recs = rows_(ss.getSheetByName(SH.rec), REC_COLS);
   var pmap = photosByRecord_(ss);
@@ -412,6 +414,7 @@ function hseBoot(key, date) {
     date: want,
     config: cfg,
     smReady: !!PropertiesService.getScriptProperties().getProperty(SM_TOKEN_KEY),
+    smListsAt: PropertiesService.getScriptProperties().getProperty(SM_LISTS_OK) || '',
     counts: counts,
     cal: cal,
     dates: Object.keys(dates).sort().reverse().slice(0, 120).map(function (d) {
@@ -790,26 +793,35 @@ function syncOverdueTrigger_(on) {
   if (on) ScriptApp.newTrigger('overdueDaily').timeBased().everyDays(1).atHour(8).inTimezone(TZ).create();
 }
 
+/** 寫入設定工作表（只收 DEFAULTS 有的鍵） */
+function cfgSet_(ss, obj) {
+  var sh = ss.getSheetByName(SH.cfg);
+  var n = sh.getLastRow();
+  var map = {};
+  if (n > 1) {
+    sh.getRange(2, 1, n - 1, 2).getValues().forEach(function (row, i) {
+      if (row[0]) map[row[0]] = i + 2;
+    });
+  }
+  Object.keys(obj || {}).forEach(function (k) {
+    if (!DEFAULTS.hasOwnProperty(k)) return;
+    var v = JSON.stringify(obj[k]);
+    if (map[k]) sh.getRange(map[k], 2).setValue(v);
+    else { sh.appendRow([k, v]); map[k] = sh.getLastRow(); }
+  });
+}
+
 function hseSaveConfig(key, obj) {
   auth_(key);
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
     var r = ensure_();
-    var sh = r.ss.getSheetByName(SH.cfg);
-    var n = sh.getLastRow();
-    var map = {};
-    if (n > 1) {
-      sh.getRange(2, 1, n - 1, 2).getValues().forEach(function (row, i) {
-        if (row[0]) map[row[0]] = i + 2;
-      });
-    }
-    Object.keys(obj || {}).forEach(function (k) {
-      if (!DEFAULTS.hasOwnProperty(k)) return;
-      var v = JSON.stringify(obj[k]);
-      if (map[k]) sh.getRange(map[k], 2).setValue(v);
-      else sh.appendRow([k, v]);
-    });
+    // 承攬商、工作內容一律以 Smartsheet 為準（smSyncLists_），設定頁送來的不覆寫
+    obj = obj || {};
+    delete obj.operations;
+    if (PropertiesService.getScriptProperties().getProperty(SM_LISTS_OK)) delete obj.contractors;
+    cfgSet_(r.ss, obj);
     var cfg = cfg_(r.ss);
     var trig = '';
     try { syncOverdueTrigger_(!!cfg.overdueMail); } catch (e) { trig = String(e.message || e); }
@@ -980,6 +992,72 @@ function hseSmUpload(key, id, obsType, operation) {
     if (res.left) return { ok: false, error: '還有 ' + res.left + ' 張照片沒傳完，再上傳一次會補齊' };
     setCell_(sh, rec._row, 'smAt', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'));
     return { ok: true, added: res.added, removed: res.removed };
+  } catch (err) {
+    return { ok: false, error: String(err.message || err) };
+  }
+}
+
+/* ---- 承攬商、工作內容清單跟 SOC sheet 的下拉選項同步 ---- */
+var SM_LISTS_TRY = 'HSE_SM_LISTS_TRY';   // 上次嘗試（失敗也算，一小時內不再自動試）
+var SM_LISTS_OK = 'HSE_SM_LISTS_OK';     // 上次成功同步的時間（設定頁顯示）
+var SM_LISTS_MS = 3600000;
+var SM_KEEP = ['NMDC'];   // 系統自己用的選項，Smartsheet 沒有也保留
+
+/**
+ * 清單直接用 Smartsheet 的寫法；舊名稱（例如 Hi-E → 海義Hi-E）用 smPick_ 對得到的，
+ * 舊紀錄的承包商欄位和承包商信箱設定一起改名。force＝設定頁手動更新（錯誤要丟出去給前端看）。
+ */
+function smSyncLists_(ss, force) {
+  var props = PropertiesService.getScriptProperties();
+  var token = props.getProperty(SM_TOKEN_KEY);
+  if (!token) { if (force) throw new Error('尚未設定 Smartsheet 權杖'); return null; }
+  if (!force && Date.now() - Number(props.getProperty(SM_LISTS_TRY) || 0) < SM_LISTS_MS) return null;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(force ? 30000 : 3000)) { if (force) throw new Error('系統忙碌中，請稍後再試'); return null; }
+  try {
+    props.setProperty(SM_LISTS_TRY, String(Date.now()));
+    var cols = smCols_(token);
+    var clean = function (a) { var seen = {}; return (a || []).map(function (x) { return String(x).trim(); }).filter(function (x) { return x && !seen[x] && (seen[x] = 1); }); };
+    var cons = clean(cols.contractor.options), ops = clean(cols.operation.options);
+    if (!cons.length || !ops.length) throw new Error('Smartsheet 的「觀察到的承攬商」或「工作內容」沒有下拉選項');
+    var cfg = cfg_(ss), ren = {};
+    (cfg.contractors || []).forEach(function (c) {
+      if (cons.indexOf(c) >= 0) return;
+      if (SM_KEEP.indexOf(c) >= 0) { cons.push(c); return; }
+      var hit = smPick_(cons, c);
+      if (hit !== c && cons.indexOf(hit) >= 0) ren[c] = hit;
+    });
+    var em = {};
+    Object.keys(cfg.contractorEmails || {}).forEach(function (c) {
+      var to = ren[c] || c;
+      if (cons.indexOf(to) >= 0 && !em[to]) em[to] = cfg.contractorEmails[c];
+    });
+    cfgSet_(ss, { contractors: cons, operations: ops, contractorEmails: em });
+    if (Object.keys(ren).length) {
+      var sh = ss.getSheetByName(SH.rec), n = sh.getLastRow(), ci = REC_COLS.indexOf('contractor') + 1;
+      if (n > 1) {
+        var v = sh.getRange(2, ci, n - 1, 1).getValues(), hit = false;
+        v.forEach(function (r) { if (ren[r[0]]) { r[0] = ren[r[0]]; hit = true; } });
+        if (hit) sh.getRange(2, ci, n - 1, 1).setValues(v);
+      }
+    }
+    var at = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
+    props.setProperty(SM_LISTS_OK, at);
+    return { contractors: cons.length, operations: ops.length, renamed: ren, at: at };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 設定頁「從 Smartsheet 更新」 */
+function hseSmSyncLists(key) {
+  auth_(key);
+  try {
+    var r = ensure_();
+    var res = smSyncLists_(r.ss, true);
+    res.ok = true;
+    res.config = cfg_(r.ss);
+    return res;
   } catch (err) {
     return { ok: false, error: String(err.message || err) };
   }
