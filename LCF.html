@@ -319,6 +319,55 @@ table.chart tr.hitrow th,table.chart th.hitcol{background:#dceaf7;color:var(--na
 .remind .remnote{padding:8px 13px;background:#fffaf0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px;color:#7a4c00;line-height:1.5}
 .remind .rbar{padding:8px 13px;background:#fafcfe;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
 
+/* ── 存檔紀錄 ───────────────────────── */
+.histbtn{flex:none;background:#fff;color:var(--navy);border:2px solid var(--navy);border-radius:10px;padding:6px 12px;font-weight:800;font-size:13.5px;line-height:1.15;box-shadow:0 2px 6px rgba(15,39,64,.16)}
+.histbtn small{display:block;font-size:9.5px;color:var(--muted);font-weight:600}
+.recbar{display:none;align-items:center;gap:8px;flex-wrap:wrap;background:#eef5fc;border:1px solid #b9cde2;border-radius:6px;padding:7px 12px;margin:0 0 12px;font-size:13px;color:var(--navy)}
+.recbar.show{display:flex}
+.recbar .rid{font-weight:800;font-family:Consolas,monospace}
+.stb{display:inline-block;border-radius:10px;padding:1px 9px;font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap}
+.stb.draft{background:#7b8794}.stb.stop{background:var(--red)}.stb.pending{background:var(--amber)}.stb.closed{background:var(--ok)}
+.savebox{border:2px solid var(--navy2);border-radius:8px;background:#f7fafd;padding:12px 14px;margin:4px 0 14px}
+.savebox h3{margin:0 0 6px;font-size:14.5px;color:var(--navy)}
+.savebox .sbrow{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.savebox .sbmsg{font-size:12.5px;margin-top:7px;line-height:1.55}
+.planbox{border-left:5px solid var(--red);background:#fff6f5;border-radius:0 6px 6px 0;padding:10px 12px;margin:0 0 10px;display:none}
+.planbox.show{display:block}
+.planbox.done{border-left-color:var(--ok);background:#f2fbf6}
+.planbox .ptitle{font-weight:800;color:#7d1a15;font-size:13.5px;margin-bottom:4px}
+.planbox.done .ptitle{color:var(--ok)}
+.planbox .pinfo{font-size:12.5px;margin-top:6px}
+.hist{position:fixed;inset:0;background:rgba(15,39,64,.55);z-index:100;display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto}
+.hist.show{display:flex}
+.hbox{background:#fff;border-radius:10px;width:100%;max-width:960px;box-shadow:0 8px 30px rgba(0,0,0,.3);overflow:hidden}
+.hhead{background:var(--navy);color:#fff;padding:11px 16px;display:flex;align-items:center;gap:10px;font-size:15px}
+.hhead b{flex:1}
+.hhead button{background:transparent;border:0;color:#fff;font-size:20px;cursor:pointer;line-height:1}
+.hctl{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:#f6f8fb}
+.hctl input,.hctl select{padding:7px 9px;border:1px solid var(--line);border-radius:5px;font-family:inherit;font-size:13.5px}
+.hctl input{flex:1;min-width:180px}
+.hchips{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
+.hchips button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:3px 11px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.hchips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#hlist{padding:10px 14px 16px;min-height:120px}
+.hcard{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:9px;display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+.hcard.cur{border-color:var(--navy2);box-shadow:0 0 0 2px #b9cde2}
+.hcard .h1{font-weight:700;color:var(--navy);display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.hcard .h1 .rid{font-family:Consolas,monospace;font-size:12.5px;color:var(--muted);font-weight:600}
+.hcard .h2{font-size:12.5px;color:#334;line-height:1.6}
+.hcard .h2 span{margin-right:12px;white-space:nowrap}
+.hcard .hact{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;justify-content:flex-end}
+.hcard .hact a{text-decoration:none}
+.critb{display:inline-block;background:var(--redbg);color:var(--red);border:1px solid var(--red);border-radius:4px;padding:0 6px;font-size:11px;font-weight:700}
+@media (max-width:760px){
+  .hcard{grid-template-columns:1fr}
+  .hcard .hact{justify-content:flex-start}
+  .hist{padding:0}
+  .hbox{border-radius:0;min-height:100%}
+  header.doc{flex-wrap:wrap}
+}
+@media print{.hist,.recbar,.savebox,.histbtn{display:none!important}}
+
 @media (max-width:760px){
   /* 基本資料：標籤在上、輸入框在下 */
   table.stackm,table.stackm tbody,table.stackm tr,table.stackm td{display:block;width:100%}
@@ -458,6 +507,7 @@ body.preview #printdoc .wm{inset:10mm}
     <h1><span class="zh">吊掛計算書</span> <span class="en" style="font-weight:400;font-size:15px;display:inline">Lifting Calculation Sheet</span></h1>
     <div class="sub"><span class="zh">通霄電廠二期更新改建計畫 輸氣海管統包工程</span><span class="en xen">Tongxiao Phase II Subsea Gas Pipeline EPC</span></div>
   </div>
+  <button class="btn histbtn noprint" onclick="openHist()">📂 <span class="zh">歷史紀錄</span><small>Records</small></button>
   <div class="langbox noprint">
     <span class="lbl">🌐 語言<small>Language</small></span>
     <span class="langsw" id="langsw">
@@ -471,6 +521,7 @@ body.preview #printdoc .wm{inset:10mm}
 <nav class="tabs" id="tabs"></nav>
 
 <main>
+<div class="recbar noprint" id="recBar"></div>
 <div class="vwarn noprint" id="vwarn"></div>
 
 <!-- ── 0 基本資料 ── -->
@@ -551,6 +602,7 @@ body.preview #printdoc .wm{inset:10mm}
   <div class="banner crit" id="critBanner">
     <b>⚠ 判定為關鍵吊掛 CRITICAL LIFTING</b><br>
     <span data-en="This operation meets the critical lifting criteria. A separate <b>Lifting Plan</b> must be submitted and approved before execution; this sheet serves only as a supporting calculation attachment.">本次作業符合關鍵吊掛準則，<b>須另行提送「吊掛計畫書 Lifting Plan」</b>經審核核准後始得施工。本表僅得作為附件計算依據。</span>
+    <span style="display:block;margin-top:4px" data-en="📎 Upload the Lifting Plan (incl. calculation) in the &quot;Save record&quot; box on the <b>Result</b> page — the record is only <b>closed</b> once it is uploaded.">📎 請於「判定結果」頁的「存檔」區<b>上傳吊掛計畫書（含計算書）</b>，上傳後此筆紀錄才算<b>結案</b>。</span>
     <span id="critWhich" style="display:block;margin-top:4px;font-size:12.5px"></span>
   </div>
   <div class="banner okb" id="nonCritBanner"><b>✔ 非關鍵吊掛 Non-critical lifting</b>　<span data-en="All three criteria are &quot;No&quot; — proceed using this calculation sheet.">三項準則皆為「否」，可依本計算書執行。</span></div>
@@ -959,6 +1011,25 @@ body.preview #printdoc .wm{inset:10mm}
   </div>
   <div class="note" id="shareNote" style="padding-bottom:10px">「產生 PDF 並分享至 APP」（手機版用）會直接產生 PDF 並叫出手機/電腦的分享選單（LINE、Email、雲端硬碟…）；若裝置不支援分享，會自動改為下載檔案。
     <span class="en">"Generate &amp; Share PDF to APP" (for mobile) generates the PDF and opens the system share sheet; falls back to a direct download if sharing is unavailable.</span></div>
+
+  <div class="savebox noprint" id="saveBox">
+    <h3 data-en="💾 Save record (cloud)">💾 存檔紀錄（雲端）</h3>
+    <div class="planbox" id="planBox">
+      <div class="ptitle" data-en="📎 Critical lifting — upload the Lifting Plan (incl. calculation) to close this record">📎 關鍵吊掛：須上傳吊掛計畫書（含計算書）才算結案</div>
+      <div class="sbrow">
+        <label class="btn sm" style="cursor:pointer"><span data-en="Choose file">選擇檔案</span>
+          <input type="file" id="planFile" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" onchange="pickPlan(event)" style="display:none"></label>
+        <button class="btn ghost sm" id="planClear" onclick="clearPlan()" style="display:none" data-en="✕ Remove">✕ 移除</button>
+        <span class="note" style="padding:0" data-en="PDF / image / Word / Excel, max 25 MB">PDF／圖片／Word／Excel，25 MB 以內</span>
+      </div>
+      <div class="pinfo" id="planInfo"></div>
+    </div>
+    <div class="sbrow">
+      <button class="btn big" id="saveBtn" onclick="saveRecord()" data-en="💾 Save">💾 存檔</button>
+      <button class="btn ghost" onclick="openHist()" data-en="📂 View records">📂 查看歷史紀錄</button>
+    </div>
+    <div class="sbmsg" id="saveMsg"></div>
+  </div>
   <div class="verdict inc" id="verdict">
     <div class="big" id="vBig">⚠ 資料尚未填寫完整</div>
     <div class="en2" id="vEn">Form incomplete</div>
@@ -1024,6 +1095,20 @@ body.preview #printdoc .wm{inset:10mm}
     <button class="btn sm ghost" onclick="togglePreview()">✕ 關閉預覽</button>
   </div>
   <div id="pd"></div>
+</div>
+
+<!-- 歷史紀錄 -->
+<div class="hist noprint" id="hist" onclick="if(event.target===this)closeHist()">
+  <div class="hbox">
+    <div class="hhead"><b id="hTitle">📂 吊掛計算書紀錄</b><button onclick="closeHist()" title="關閉 Close">✕</button></div>
+    <div class="hctl">
+      <input type="search" id="hq" oninput="renderHist()">
+      <button class="btn sm ghost" id="hReload" onclick="loadHist()">↻</button>
+    </div>
+    <div class="hchips" id="hchips"></div>
+    <div id="hlist"></div>
+  </div>
+  <input type="file" id="hPlanFile" accept=".pdf,image/*,.doc,.docx,.xls,.xlsx" onchange="histPlanPicked(event)" style="display:none">
 </div>
 
 <!-- 瀏覽人數（左下角，低調顯示） -->
@@ -1382,8 +1467,10 @@ function calc(){
 
   /* ── 判定結果 ── */
   var reasons=[],todo=[];
-  if(k1===false)reasons.push(L('<b>屬關鍵吊掛</b>（'+critWhich.join('、')+'）→ 須另行提送吊掛計畫書經核准後始得施工。',
-     '<b>Critical lifting</b> ('+critWhichEn.join(', ')+') → a separate Lifting Plan must be submitted and approved before execution.'));
+  var planOk=!!(planNew||(curRec&&curRec.planUrl));
+  var planMissing=(k1===false&&!planOk);
+  if(planMissing)reasons.push(L('<b>屬關鍵吊掛</b>（'+critWhich.join('、')+'）→ 須另行提送吊掛計畫書經核准後始得施工，並請於下方「存檔」區<b>上傳吊掛計畫書（含計算書）</b>，上傳後才算結案。',
+     '<b>Critical lifting</b> ('+critWhichEn.join(', ')+') → a separate Lifting Plan must be submitted and approved before execution. <b>Upload the Lifting Plan (incl. calculation)</b> in the &quot;Save record&quot; box below to close this record.'));
   if(k2===false)reasons.push(L('<b>吊掛物資訊經確認為不正確</b> → 請回 Step 2 修正後重新計算。',
      '<b>Lifting object information confirmed incorrect</b> → correct it in Step 2 and recalculate.'));
   if(k3===false)reasons.push(L('<b>吊具承載力不足</b>：吊具承載力 '+fx(mn,2)+' 噸 ≦ 最重吊掛物 '+fx(A,2)+' 噸 → 須更換較高 SWL 之吊具或增加吊點。',
@@ -1467,7 +1554,9 @@ function calc(){
   /* 供列印使用 */
   S={u:u,objs:objs,accs:accs,heavy:heavy,gov:govern,multi:multi,tot:tot,mn:mn,A:A,B:B,C:C,D:D,d75:d75,ratio:ratio,margin:margin,
      c1:c1,c2:c2,c3:c3,crit:crit,critWhich:critWhich,answered:answered,
-     k:[k1,k2,k3,k4,k5,k6],Eok:Eok,reasons:reasons,todo:todo,status:status};
+     k:[k1,k2,k3,k4,k5,k6],Eok:Eok,reasons:reasons,todo:todo,status:status,critWhichEn:critWhichEn,planOk:planOk,
+     recStatus:todo.length?'draft':((reasons.length-(planMissing?1:0))>0?'stop':'ok')};
+  updPlanBox();
   buildPrint();
 }
 
@@ -1737,7 +1826,7 @@ function loadChartPhoto(ev){
       if(Math.max(w,h)>MX){var k=MX/Math.max(w,h);w=Math.round(w*k);h=Math.round(h*k)}
       var cv=document.createElement('canvas');cv.width=w;cv.height=h;
       var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,w,h);cx.drawImage(im,0,0,w,h);
-      chartImg=cv.toDataURL('image/jpeg',0.85);
+      chartImg=cv.toDataURL('image/jpeg',0.85);chartDirty=true;
       el('chartImgEl').src=chartImg;
       el('chartPrev').style.display='inline-block';
       el('chartClear').style.display='inline-block';
@@ -1752,7 +1841,7 @@ function loadChartPhoto(ev){
   fr.readAsDataURL(f);
 }
 function clearChartPhoto(){
-  chartImg=null;el('chartPhoto').value='';
+  chartImg=null;chartDirty=true;el('chartPhoto').value='';
   el('chartPrev').style.display='none';el('chartClear').style.display='none';
   document.querySelector('.photobox').classList.remove('done');
   el('chartInfo').textContent='';buildPrint();calc();
@@ -1799,32 +1888,36 @@ function pdfName(){
   return ['吊掛計算書',d,w].filter(Boolean).join('_').replace(/[\\/:*?"<>|]/g,'-')+'.pdf';
 }
 
+/* 把列印版面轉成 PDF（Uint8Array）；存檔與分享共用 */
+async function makeSheetPdf(prog){
+  buildPrint();
+  var pages=[].slice.call(document.querySelectorAll('#pd .pg'));
+  if(!pages.length)throw new Error('no page');
+  var css=document.querySelector('style').textContent;
+  var PW=718,PH=1047,SC=2,ser=new XMLSerializer(),imgs=[];
+  for(var i=0;i<pages.length;i++){
+    if(prog)prog(i+1,pages.length);
+    var xml=ser.serializeToString(pages[i]);
+    var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+PW+'" height="'+PH+'">'+
+      '<foreignObject x="0" y="0" width="'+PW+'" height="'+PH+'">'+
+      '<div xmlns="http://www.w3.org/1999/xhtml"><style type="text/css"><![CDATA['+css+']]></style>'+
+      '<div id="printdoc" class="lang-'+LANG+'" style="display:block;background:#fff;width:'+PW+'px">'+xml+'</div></div>'+
+      '</foreignObject></svg>';
+    var im=new Image();
+    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+    await (im.decode?im.decode():new Promise(function(r,j){im.onload=r;im.onerror=j}));
+    var cv=document.createElement('canvas');cv.width=PW*SC;cv.height=PH*SC;
+    var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+    cx.drawImage(im,0,0,cv.width,cv.height);
+    imgs.push({d:cv.toDataURL('image/jpeg',0.9),w:cv.width,h:cv.height});
+  }
+  return makePDF(imgs);
+}
 async function sharePDF(){
   var btn=el('sharePdfBtn'),old=btn.innerHTML;
   btn.disabled=true;btn.innerHTML='⏳ 產生 PDF 中…';
   try{
-    buildPrint();
-    var pages=[].slice.call(document.querySelectorAll('#pd .pg'));
-    if(!pages.length)throw new Error('no page');
-    var css=document.querySelector('style').textContent;
-    var PW=718,PH=1047,SC=2,ser=new XMLSerializer(),imgs=[];
-    for(var i=0;i<pages.length;i++){
-      btn.innerHTML='⏳ 產生 PDF 中… '+(i+1)+'/'+pages.length;
-      var xml=ser.serializeToString(pages[i]);
-      var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+PW+'" height="'+PH+'">'+
-        '<foreignObject x="0" y="0" width="'+PW+'" height="'+PH+'">'+
-        '<div xmlns="http://www.w3.org/1999/xhtml"><style type="text/css"><![CDATA['+css+']]></style>'+
-        '<div id="printdoc" class="lang-'+LANG+'" style="display:block;background:#fff;width:'+PW+'px">'+xml+'</div></div>'+
-        '</foreignObject></svg>';
-      var im=new Image();
-      im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-      await (im.decode?im.decode():new Promise(function(r,j){im.onload=r;im.onerror=j}));
-      var cv=document.createElement('canvas');cv.width=PW*SC;cv.height=PH*SC;
-      var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
-      cx.drawImage(im,0,0,cv.width,cv.height);
-      imgs.push({d:cv.toDataURL('image/jpeg',0.9),w:cv.width,h:cv.height});
-    }
-    var bytes=makePDF(imgs);
+    var bytes=await makeSheetPdf(function(i,n){btn.innerHTML='⏳ 產生 PDF 中… '+i+'/'+n});
     var blob=new Blob([bytes],{type:'application/pdf'});
     var name=pdfName();
     var file=(window.File)?new File([blob],name,{type:'application/pdf'}):null;
@@ -2166,6 +2259,220 @@ function remCount(){
 function remAll(v){
   el('remBody').querySelectorAll('input[type=checkbox]').forEach(function(c){c.checked=v});
   remCount();
+}
+
+/* ══════════ 存檔紀錄（Google Apps Script：lcf-gas/） ══════════ */
+var GAS_URL='https://script.google.com/macros/s/AKfycbxdyw609_Uk5aSlOE0Av5JnEXIShYEyc_tQvTExEpIRdlrQpjfYpny_kFdUNFMQBKZ3Yw/exec';
+var curRec=null;      /* 目前載入／已存檔的紀錄摘要 */
+var planNew=null;     /* 本次選取、尚未上傳的計畫書 {name,mime,data,size} */
+var chartDirty=false; /* 荷重表照片是否有變更，需要重新上傳 */
+var HIST=[],hFilter='',hPlanFor='';
+var ST={draft:['草稿（未填完整）','Draft (incomplete)'],stop:['不可執行','Not permitted'],
+        pending:['待上傳計畫書','Lifting Plan required'],closed:['已結案','Closed']};
+var PLAN_MAX=25*1024*1024;
+
+function stBadge(s){var t=ST[s]||[s,s];return '<span class="stb '+esc(s)+'">'+L(t[0],t[1])+'</span>'}
+function kb(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB'}
+function u8b64(u){var s='',C=0x8000;for(var i=0;i<u.length;i+=C)s+=String.fromCharCode.apply(null,u.subarray(i,i+C));return btoa(s)}
+function readFileUrl(f){return new Promise(function(ok,ng){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=ng;r.readAsDataURL(f)})}
+async function api(body){ /* POST（text/plain，免 CORS 預檢） */
+  var r=await fetch(GAS_URL,{method:'POST',body:JSON.stringify(body)});
+  var d=await r.json();
+  if(!d.ok)throw new Error(d.error||'error');
+  return d;
+}
+async function apiGet(q){
+  var r=await fetch(GAS_URL+'?'+q);var d=await r.json();
+  if(!d.ok)throw new Error(d.error||'error');
+  return d;
+}
+
+/* ── 計畫書上傳框 ── */
+function updPlanBox(){
+  var bx=el('planBox');if(!bx)return;
+  var crit=!!(S&&S.crit);
+  var has=!!(planNew||(curRec&&curRec.planUrl));
+  bx.className='planbox'+((crit||has)?' show':'')+(has?' done':'');
+  var h='';
+  if(planNew)h=L('✔ 已選取：','✔ Selected: ')+'<b>'+esc(planNew.name)+'</b>（'+kb(planNew.size)+'）— '+L('按「存檔」後上傳','uploaded when you press Save');
+  else if(curRec&&curRec.planUrl)h=L('✔ 已上傳：','✔ Uploaded: ')+'<a href="'+esc(curRec.planUrl)+'" target="_blank" rel="noopener">'+esc(curRec.planName||L('吊掛計畫書','Lifting Plan'))+'</a>'+
+    (curRec.planTime?'（'+esc(curRec.planTime)+'）':'')+'　'+L('如需更換可再選擇檔案','choose another file to replace it');
+  else h='<b style="color:var(--red)">'+L('尚未上傳 — 未上傳前此筆紀錄狀態為「待上傳計畫書」，不算結案。','Not uploaded — the record stays "Lifting Plan required" and is not closed until uploaded.')+'</b>';
+  el('planInfo').innerHTML=h;
+  el('planClear').style.display=planNew?'inline-block':'none';
+}
+async function pickPlan(ev){
+  var f=ev.target.files&&ev.target.files[0];ev.target.value='';
+  if(!f)return;
+  if(f.size>PLAN_MAX){alert(L('檔案超過 25 MB，請壓縮後再上傳。','File exceeds 25 MB.'));return}
+  var d=await readFileUrl(f);
+  planNew={name:f.name,mime:f.type||'application/octet-stream',data:d,size:f.size};
+  calc();
+}
+function clearPlan(){planNew=null;calc()}
+
+/* ── 表單 ⇄ JSON ── */
+function getForm(){
+  var f={v:{},r:{},objs:[],accs:[]};
+  document.querySelectorAll('.app input[id],.app select[id],.app textarea[id]').forEach(function(e){
+    if(e.type==='file'||e.type==='hidden'||e.readOnly)return;
+    f.v[e.id]=(e.type==='checkbox')?e.checked:e.value;
+  });
+  document.querySelectorAll('.app input[type=radio]:checked').forEach(function(e){f.r[e.name]=e.value});
+  document.querySelectorAll('#objBody tr').forEach(function(tr){
+    function g(c){return tr.querySelector(c).value}
+    f.objs.push({n:g('.o_name'),L:g('.o_L'),W:g('.o_W'),H:g('.o_H'),s:g('.o_state'),q:g('.o_qty'),w:g('.o_wt'),k:tr.querySelector('.o_sel').checked});
+  });
+  document.querySelectorAll('#accBody tr').forEach(function(tr){
+    function g(c){return tr.querySelector(c).value}
+    f.accs.push({t:g('.a_type'),d:g('.a_dia'),q:g('.a_qty'),s:g('.a_swl'),f:g('.a_sf'),a:g('.a_ang')});
+  });
+  return f;
+}
+function setForm(f,chart){
+  f=f||{};
+  el('objBody').innerHTML='';el('accBody').innerHTML='';
+  document.querySelectorAll('.app input[type=radio]').forEach(function(r){r.checked=false});
+  var v=f.v||{};
+  Object.keys(v).forEach(function(id){
+    var e=el(id);if(!e||e.type==='file')return;
+    if(e.type==='checkbox')e.checked=!!v[id];else e.value=v[id];
+  });
+  var r=f.r||{};
+  Object.keys(r).forEach(function(n){
+    var e=document.querySelector('input[name="'+n+'"][value="'+r[n]+'"]');if(e)e.checked=true;
+  });
+  (f.objs&&f.objs.length?f.objs:[{}]).forEach(function(o){addObj(o)});
+  (f.accs&&f.accs.length?f.accs:[{}]).forEach(function(a){addAcc(a)});
+  chartImg=chart||null;chartDirty=false;el('chartPhoto').value='';
+  el('chartPrev').style.display=chartImg?'inline-block':'none';
+  el('chartClear').style.display=chartImg?'inline-block':'none';
+  document.querySelector('.photobox').classList.toggle('done',!!chartImg);
+  if(chartImg)el('chartImgEl').src=chartImg;
+  el('chartInfo').textContent=chartImg?L('已附加（由存檔紀錄載入）','Attached (loaded from saved record)'):'';
+  setUnit();setMulti();setK6();remCount();calc();
+}
+
+/* ── 目前紀錄提示列 ── */
+function updRecBar(){
+  var b=el('recBar');
+  if(!curRec){b.className='recbar noprint';b.innerHTML='';return}
+  b.className='recbar noprint show';
+  b.innerHTML='📄 '+L('目前紀錄','Record')+' <span class="rid">'+esc(curRec.id)+'</span> '+stBadge(curRec.status)+
+    '<span style="color:var(--muted);font-size:12px">'+L('最後存檔 ','Saved ')+esc(curRec.updated||'')+'</span>'+
+    '<span style="flex:1"></span>'+
+    (curRec.pdfUrl?'<a class="btn sm ghost" href="'+esc(curRec.pdfUrl)+'" target="_blank" rel="noopener" style="text-decoration:none">📄 PDF</a>':'')+
+    '<button class="btn sm ghost" onclick="newForm()">'+L('＋ 開新表單','＋ New form')+'</button>';
+}
+function newForm(){
+  if(!confirm(L('開新表單？目前畫面上未存檔的修改會清除。','Start a new form? Unsaved changes on screen will be cleared.')))return;
+  location.reload();
+}
+
+/* ── 存檔 ── */
+async function saveRecord(){
+  calc();
+  var msg=el('saveMsg'),btn=el('saveBtn'),old=btn.innerHTML;
+  if(!el('g_contractor').value.trim()||!el('g_date').value){
+    msg.innerHTML='<b style="color:var(--red)">'+L('至少要填「廠商名稱」與「吊掛日期」才能存檔。','Contractor and date are required to save.')+'</b>';return;
+  }
+  btn.disabled=true;
+  try{
+    var pdf='';
+    try{
+      btn.innerHTML='⏳ '+L('產生 PDF…','Building PDF…');
+      pdf=u8b64(await makeSheetPdf(function(i,n){btn.innerHTML='⏳ PDF '+i+'/'+n}));
+    }catch(e){pdf=''}
+    btn.innerHTML='⏳ '+L('上傳中…','Uploading…');
+    var body={action:'save',id:curRec?curRec.id:'',
+      meta:{contractor:el('g_contractor').value.trim(),date:el('g_date').value,operator:el('g_operator').value.trim(),
+            location:el('g_location').value.trim(),crane:el('g_crane').value.trim(),ptw:el('g_ptw').value.trim(),
+            crit:!!S.crit,critWhich:(S.critWhich||[]).join('、'),
+            ratio:S.ratio===null||S.ratio===undefined?null:Math.round(S.ratio*10)/10,status:S.recStatus},
+      form:getForm(),pdf:pdf,
+      chart:(chartDirty&&chartImg)?chartImg:'',chartClear:(chartDirty&&!chartImg),
+      plan:planNew?{name:planNew.name,mime:planNew.mime,data:planNew.data}:null};
+    var d=await api(body);
+    curRec=d.rec;planNew=null;chartDirty=false;
+    calc();updRecBar();
+    var s=curRec.status,t;
+    if(s==='closed')t=L('✔ 已存檔並<b>結案</b>。','✔ Saved and <b>closed</b>.');
+    else if(s==='pending')t=L('✔ 已存檔，但屬<b>關鍵吊掛、尚未上傳吊掛計畫書</b>，狀態為「待上傳計畫書」。上傳後才算結案（可在此或「歷史紀錄」補上傳）。',
+      '✔ Saved. This is a <b>critical lifting without an uploaded Lifting Plan</b> — status "Lifting Plan required". Upload it here or from Records to close.');
+    else if(s==='stop')t=L('✔ 已存檔（判定為不可執行，修正後可再存檔更新同一筆）。','✔ Saved (not permitted — fix and save again to update this record).');
+    else t=L('✔ 已存檔為草稿，之後可從「歷史紀錄」打開繼續填寫。','✔ Saved as draft — reopen it from Records to continue.');
+    msg.innerHTML=t+'　'+L('編號 ','No. ')+'<b>'+esc(curRec.id)+'</b>'+(pdf?'':'<br><span style="color:var(--amber)">'+L('（此裝置無法產生 PDF，已只存表單資料）','(PDF could not be generated on this device — form data saved only)')+'</span>');
+  }catch(e){
+    msg.innerHTML='<b style="color:var(--red)">'+L('存檔失敗：','Save failed: ')+esc(String(e&&e.message||e))+'</b>';
+  }finally{btn.disabled=false;btn.innerHTML=old}
+}
+
+/* ── 歷史紀錄 ── */
+function openHist(){
+  el('hist').className='hist noprint show';document.body.style.overflow='hidden';
+  el('hTitle').textContent='📂 '+L('吊掛計算書紀錄','Lifting Calculation Records');
+  el('hq').placeholder=L('搜尋：編號／廠商／位置／吊車／PTW／操作員','Search: no. / contractor / location / crane / PTW / operator');
+  loadHist();
+}
+function closeHist(){el('hist').className='hist noprint';document.body.style.overflow=''}
+async function loadHist(){
+  el('hlist').innerHTML='<div class="note">'+L('讀取中…','Loading…')+'</div>';
+  try{var d=await apiGet('action=list');HIST=d.list||[];renderHist()}
+  catch(e){el('hlist').innerHTML='<div class="note" style="color:var(--red)">'+L('讀取失敗：','Load failed: ')+esc(String(e.message||e))+'</div>'}
+}
+function setHF(s){hFilter=s;renderHist()}
+function renderHist(){
+  var cnt={'':HIST.length};HIST.forEach(function(r){cnt[r.status]=(cnt[r.status]||0)+1});
+  var ch=[['',L('全部','All')]].concat(['pending','closed','stop','draft'].map(function(k){return [k,L(ST[k][0],ST[k][1])]}));
+  el('hchips').innerHTML=ch.map(function(c){
+    return '<button class="'+(hFilter===c[0]?'on':'')+'" onclick="setHF(\''+c[0]+'\')">'+c[1]+' '+(cnt[c[0]]||0)+'</button>'}).join('');
+  var q=el('hq').value.trim().toLowerCase();
+  var rows=HIST.filter(function(r){
+    if(hFilter&&r.status!==hFilter)return false;
+    if(!q)return true;
+    return [r.id,r.contractor,r.location,r.crane,r.ptw,r.operator,r.date].join(' ').toLowerCase().indexOf(q)>-1;
+  });
+  if(!rows.length){el('hlist').innerHTML='<div class="note">'+L('沒有符合的紀錄','No records')+'</div>';return}
+  el('hlist').innerHTML=rows.map(function(r){
+    var a='<button class="btn sm" onclick="openRec(\''+esc(r.id)+'\')">'+L('開啟','Open')+'</button>';
+    if(r.pdfUrl)a+='<a class="btn sm ghost" href="'+esc(r.pdfUrl)+'" target="_blank" rel="noopener">📄 PDF</a>';
+    if(r.chartUrl)a+='<a class="btn sm ghost" href="'+esc(r.chartUrl)+'" target="_blank" rel="noopener">📷 '+L('荷重表','Chart')+'</a>';
+    if(r.planUrl)a+='<a class="btn sm ghost" href="'+esc(r.planUrl)+'" target="_blank" rel="noopener">📎 '+L('計畫書','Plan')+'</a>';
+    if(r.crit)a+='<button class="btn sm" style="background:'+(r.planUrl?'var(--navy2)':'var(--amber)')+'" onclick="histPlan(\''+esc(r.id)+'\')">⬆ '+
+      (r.planUrl?L('更換計畫書','Replace plan'):L('上傳計畫書','Upload plan'))+'</button>';
+    return '<div class="hcard'+(curRec&&curRec.id===r.id?' cur':'')+'">'+
+      '<div><div class="h1">'+stBadge(r.status)+(r.crit?'<span class="critb">'+L('關鍵吊掛','Critical')+'</span>':'')+
+        esc(r.contractor||'')+'<span class="rid">'+esc(r.id)+'</span></div>'+
+      '<div class="h2"><span>📅 '+esc(r.date||'')+'</span><span>📍 '+esc(r.location||'–')+'</span><span>🏗 '+esc(r.crane||'–')+'</span>'+
+        (r.ptw?'<span>PTW '+esc(r.ptw)+'</span>':'')+(r.ratio!==''&&r.ratio!==null?'<span>'+L('負荷率 ','Load ')+esc(String(r.ratio))+'%</span>':'')+
+        '<span style="color:var(--muted)">'+L('更新 ','Updated ')+esc(r.updated||'')+'</span></div></div>'+
+      '<div class="hact">'+a+'</div></div>';
+  }).join('');
+}
+async function openRec(id){
+  if(!confirm(L('開啟 '+id+'？目前畫面上的資料會被取代。','Open '+id+'? The form on screen will be replaced.')))return;
+  el('hlist').innerHTML='<div class="note">'+L('載入中…','Loading…')+'</div>';
+  try{
+    var d=await apiGet('action=get&id='+encodeURIComponent(id));
+    curRec=d.rec;planNew=null;
+    setForm(d.form,d.chart);
+    updRecBar();el('saveMsg').innerHTML='';
+    closeHist();
+    cur=TABS.length-1;goTab(cur);
+  }catch(e){alert(L('載入失敗：','Load failed: ')+(e.message||e));renderHist()}
+}
+function histPlan(id){hPlanFor=id;el('hPlanFile').click()}
+async function histPlanPicked(ev){
+  var f=ev.target.files&&ev.target.files[0];ev.target.value='';
+  if(!f||!hPlanFor)return;
+  if(f.size>PLAN_MAX){alert(L('檔案超過 25 MB，請壓縮後再上傳。','File exceeds 25 MB.'));return}
+  el('hlist').innerHTML='<div class="note">⏳ '+L('上傳 '+esc(f.name)+' 中…','Uploading '+esc(f.name)+'…')+'</div>';
+  try{
+    var data=await readFileUrl(f);
+    var d=await api({action:'uploadPlan',id:hPlanFor,plan:{name:f.name,mime:f.type||'application/octet-stream',data:data}});
+    if(curRec&&curRec.id===hPlanFor){curRec=d.rec;calc();updRecBar()}
+    await loadHist();
+  }catch(e){alert(L('上傳失敗：','Upload failed: ')+(e.message||e));renderHist()}
 }
 
 /* ══════════ 範例 ══════════ */
