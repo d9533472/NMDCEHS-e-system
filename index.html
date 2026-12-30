@@ -534,6 +534,12 @@ body.season-dec .site-header::after{content:"";position:absolute;left:0;right:0;
 .pmt-tog{display:inline-flex;align-items:center;gap:4px;margin-top:6px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--edge2);background:#fff;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit}
 .pmt-tog:hover{border-color:var(--accent-bar);color:var(--accent2)}
 .pmt-tog.open{background:var(--bg2)}
+.pmt-grp td{background:linear-gradient(180deg,rgba(10,27,42,.06),rgba(10,27,42,.03));border-top:2px solid rgba(10,27,42,.12);padding-top:10px;padding-bottom:10px;vertical-align:middle}
+.pmt-gname{font-size:14.5px;font-weight:800;color:var(--text);margin-right:10px}
+.pmt-grp .pmt-tog{margin:0 6px 0 0}
+.pmt-site{display:inline-block;padding:2px 10px;border-radius:7px;font-size:12px;font-weight:700;background:var(--bg2);color:var(--muted)}
+.pmt-site.tc{background:#e0f2fe;color:#075985}
+.pmt-site.tx{background:#fce7f3;color:#9d174d}
 .pmt-hist td{background:rgba(10,27,42,.035);font-size:12.5px;color:var(--muted);padding-top:10px;padding-bottom:10px}
 .pmt-hist .pmt-name{font-weight:500;color:var(--muted);font-size:12px}
 .pmt-flist{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -2483,7 +2489,8 @@ function delCt(id){const c=ctList().find(x=>x.id===id);if(!confirm(`刪除聯絡
 const PMT_KIND={new:'首次核定',change:'變更',renew:'展延'};
 const PMT_WARN_DAYS=90;   // 剩幾天內標黃色提醒
 const PMT_FOLDER='EHS-環保許可';   // Drive：船舶附件根目錄底下的子資料夾
-let pmtOpen={},pmtM=null,pmtBusy=0;
+const PMT_SITES=['台中工區','通霄工區'];
+let pmtOpen={},pmtM=null,pmtBusy=0,pmtSite='All';
 function pmtList(){if(!Array.isArray(D.permits))D.permits=[];return D.permits;}
 function pmtLatest(p){const vs=p.versions||[];return vs[vs.length-1]||null;}
 function pmtEffective(p){const vs=(p.versions||[]).filter(v=>v.status==='approved');return vs[vs.length-1]||null;}
@@ -2498,37 +2505,61 @@ function pmtDateCell(v){if(v.status==='pending')return `<span class="pmt-date">�
 function pmtFilesCell(v){return (v.files||[]).map(f=>`<a class="pmt-file" href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join('')||'<span style="color:var(--faint)">—</span>';}
 function pmtReasonCell(v){return `<div class="pmt-reason">${v.reason?esc(v.reason):'<span style="color:var(--faint)">—</span>'}${v.note?`<span class="pmt-note">📝 ${esc(v.note)}</span>`:''}</div>`;}
 function pmtStCell(v,no){return `<span class="pmt-ver">v${no}</span>${v.status==='pending'?'<span class="pmt-st pmt-st-pend">申請中</span>':'<span class="pmt-st pmt-st-ok">已核定</span>'}<span class="pmt-kind">${PMT_KIND[v.kind]||''}</span>`;}
-function renderPermitHTML(){const list=pmtList();
+// 同名許可歸成一組（依第一次出現的順序），組內依 PMT_SITES 排：台中工區 → 通霄工區 → 未指定
+function pmtGroups(list){const g=[];list.forEach(p=>{const k=(p.name||'').trim();let x=g.find(y=>y.name===k);if(!x)g.push(x={name:k,items:[]});x.items.push(p);});
+  const si=p=>{const i=PMT_SITES.indexOf(p.site);return i<0?PMT_SITES.length:i;};
+  g.forEach(x=>x.items.sort((a,b)=>si(a)-si(b)));return g;}
+// 整組上下移：照組的新順序重排 D.permits
+function pmtMoveGrp(gi,dir){const g=pmtGroups(pmtList()),j=gi+dir;if(j<0||j>=g.length)return;[g[gi],g[j]]=[g[j],g[gi]];
+  D.permits=g.flatMap(x=>x.items);save();renderTab();}
+function pmtSiteBadge(site){return site?`<span class="pmt-site ${site===PMT_SITES[0]?'tc':'tx'}">${esc(site)}</span>`:'<span class="pmt-site">未指定工區</span>';}
+function renderPermitHTML(){const all=pmtList();
+  const list=pmtSite==='All'?all:all.filter(p=>p.site===pmtSite);
   let h='<div class="card" style="overflow-x:auto">';
+  h+='<div class="trk-tabs" style="margin-bottom:12px">';
+  h+=`<button class="trk-tab ${pmtSite==='All'?'active':''}" onclick="pmtSite='All';renderTab()">全部<span class="tab-count">${all.length}</span></button>`;
+  PMT_SITES.forEach(st=>{h+=`<button class="trk-tab ${pmtSite===st?'active':''}" onclick="pmtSite='${st}';renderTab()">${st}<span class="tab-count">${all.filter(p=>p.site===st).length}</span></button>`;});
+  h+='</div>';
   const over=list.filter(p=>pmtExpState(p)==='over').length,soon=list.filter(p=>pmtExpState(p)==='soon').length,pend=list.filter(p=>(pmtLatest(p)||{}).status==='pending').length;
   h+=`<div class="pmt-sum"><span class="pmt-chip">📜 許可 <b>${list.length}</b> 項</span>${over?`<span class="pmt-chip over">⛔ 已過期 <b>${over}</b></span>`:''}${soon?`<span class="pmt-chip soon">⚠ ${PMT_WARN_DAYS} 天內到期 <b>${soon}</b></span>`:''}${pend?`<span class="pmt-chip pend">⏳ 申請中 <b>${pend}</b></span>`:''}</div>`;
   const cols=isEditor?9:8;
-  h+=`<table class="doc-table pmt-table"><thead><tr><th style="width:40px">#</th><th style="width:190px">許可項目<small>主管機關</small></th><th style="width:130px">版本<small>狀態</small></th><th style="width:150px">核定文號</th><th style="width:110px">核定日期</th><th style="width:120px">有效期限</th><th>變更原因<small>備註</small></th><th style="width:190px">附件</th>${isEditor?'<th style="width:150px"></th>':''}</tr></thead><tbody>`;
-  if(!list.length)h+=`<tr><td colspan="${cols}" class="tracker-empty">尚無環保許可${isEditor?'，按下方「＋ 新增許可」開始建立':''}</td></tr>`;
-  list.forEach((p,pi)=>{const vs=p.versions||[],v=pmtLatest(p);if(!v)return;const eff=pmtEffective(p),open=!!pmtOpen[p.id];
-    const ar=isEditor?`<button class="icon-btn sm" onclick="moveItem('permits',${pi},-1)" ${pi===0?'disabled':''}>▲</button><button class="icon-btn sm" onclick="moveItem('permits',${pi},1)" ${pi===list.length-1?'disabled':''}>▼</button>`:'';
-    const tog=vs.length>1?`<button class="pmt-tog ${open?'open':''}" onclick="pmtOpen['${p.id}']=!pmtOpen['${p.id}'];renderTab()">${open?'▲':'▼'} 歷史版本 ${vs.length-1}</button>`:'';
-    // 最新一版是申請中時，文號／有效期限仍以最後一個已核定版本為準
-    const docNo=v.status==='pending'&&eff?eff.docNo:v.docNo;
-    h+=`<tr><td class="doc-num">${pi+1}</td><td><div class="pmt-name">${esc(p.name)}${p.authority?`<small>${esc(p.authority)}</small>`:''}</div>${tog}</td><td>${pmtStCell(v,vs.length)}</td><td style="font-size:12.5px;word-break:break-all">${docNo?esc(docNo):'<span style="color:var(--faint)">—</span>'}</td><td>${pmtDateCell(v)}</td><td>${pmtExpCell(eff&&eff.validUntil,true)}</td><td>${pmtReasonCell(v)}</td><td>${pmtFilesCell(v)}</td>${isEditor?`<td style="white-space:nowrap">${ar}<button class="icon-btn accent" onclick="pmtOpenM('ver','${p.id}')" title="新增變更／展延版本">＋</button><button class="icon-btn" onclick="pmtOpenM('ver','${p.id}','${v.id}')" title="編輯最新版本">${SV.edit}</button><button class="icon-btn" onclick="pmtOpenM('info','${p.id}')" title="編輯許可名稱／主管機關">🏷</button><button class="icon-btn danger" onclick="pmtDel('${p.id}')" title="刪除整個許可">${SV.trash}</button></td>`:''}</tr>`;
-    if(open)for(let k=vs.length-2;k>=0;k--){const o=vs[k];
-      h+=`<tr class="pmt-hist"><td></td><td><div class="pmt-name">↳ 第 ${k+1} 版</div></td><td>${pmtStCell(o,k+1)}</td><td style="word-break:break-all">${o.docNo?esc(o.docNo):'—'}</td><td>${pmtDateCell(o)}</td><td>${pmtExpCell(o.validUntil,false)}</td><td>${pmtReasonCell(o)}</td><td>${pmtFilesCell(o)}</td>${isEditor?`<td style="white-space:nowrap"><button class="icon-btn" onclick="pmtOpenM('ver','${p.id}','${o.id}')" title="編輯這個版本">${SV.edit}</button><button class="icon-btn danger" onclick="pmtDelVer('${p.id}','${o.id}')" title="刪除這個版本">${SV.trash}</button></td>`:''}</tr>`;}
+  h+=`<table class="doc-table pmt-table"><thead><tr><th style="width:40px">#</th><th style="width:190px">工區<small>主管機關</small></th><th style="width:130px">版本<small>狀態</small></th><th style="width:150px">核定文號</th><th style="width:110px">核定日期</th><th style="width:120px">有效期限</th><th>變更原因<small>備註</small></th><th style="width:190px">附件</th>${isEditor?'<th style="width:150px"></th>':''}</tr></thead><tbody>`;
+  if(!list.length)h+=`<tr><td colspan="${cols}" class="tracker-empty">${all.length?'這個工區沒有許可':'尚無環保許可'+(isEditor?'，按下方「＋ 新增許可」開始建立':'')}</td></tr>`;
+  const groups=pmtGroups(list),allGroups=pmtGroups(all);
+  groups.forEach((g,gi)=>{
+    const agi=allGroups.findIndex(x=>x.name===g.name);
+    const ar=isEditor&&pmtSite==='All'?`<button class="icon-btn sm" onclick="pmtMoveGrp(${agi},-1)" ${agi===0?'disabled':''}>▲</button><button class="icon-btn sm" onclick="pmtMoveGrp(${agi},1)" ${agi===allGroups.length-1?'disabled':''}>▼</button>`:'';
+    // 這個許可還缺哪個工區：給「＋ 加入通霄工區」這類捷徑
+    const have=allGroups[agi].items.map(p=>p.site),miss=PMT_SITES.filter(st=>!have.includes(st));
+    const addSite=isEditor?miss.map(st=>`<button class="pmt-tog" onclick="pmtOpenM('new',null,null,${esc(JSON.stringify({name:g.name,site:st}))})">＋ 加入${st}</button>`).join(''):'';
+    h+=`<tr class="pmt-grp"><td class="doc-num">${gi+1}</td><td colspan="${cols-2}"><span class="pmt-gname">${esc(g.name)}</span>${addSite}</td><td style="white-space:nowrap">${ar}</td></tr>`;
+    g.items.forEach(p=>{const vs=p.versions||[],v=pmtLatest(p);if(!v)return;const eff=pmtEffective(p),open=!!pmtOpen[p.id];
+      const tog=vs.length>1?`<button class="pmt-tog ${open?'open':''}" onclick="pmtOpen['${p.id}']=!pmtOpen['${p.id}'];renderTab()">${open?'▲':'▼'} 歷史版本 ${vs.length-1}</button>`:'';
+      // 最新一版是申請中時，文號／有效期限仍以最後一個已核定版本為準
+      const docNo=v.status==='pending'&&eff?eff.docNo:v.docNo;
+      h+=`<tr><td></td><td><div class="pmt-name">${pmtSiteBadge(p.site)}${p.authority?`<small>${esc(p.authority)}</small>`:''}</div>${tog}</td><td>${pmtStCell(v,vs.length)}</td><td style="font-size:12.5px;word-break:break-all">${docNo?esc(docNo):'<span style="color:var(--faint)">—</span>'}</td><td>${pmtDateCell(v)}</td><td>${pmtExpCell(eff&&eff.validUntil,true)}</td><td>${pmtReasonCell(v)}</td><td>${pmtFilesCell(v)}</td>${isEditor?`<td style="white-space:nowrap"><button class="icon-btn accent" onclick="pmtOpenM('ver','${p.id}')" title="新增變更／展延版本">＋</button><button class="icon-btn" onclick="pmtOpenM('ver','${p.id}','${v.id}')" title="編輯最新版本">${SV.edit}</button><button class="icon-btn" onclick="pmtOpenM('info','${p.id}')" title="編輯許可名稱／工區／主管機關">🏷</button><button class="icon-btn danger" onclick="pmtDel('${p.id}')" title="刪除這個工區的許可">${SV.trash}</button></td>`:''}</tr>`;
+      if(open)for(let k=vs.length-2;k>=0;k--){const o=vs[k];
+        h+=`<tr class="pmt-hist"><td></td><td><div class="pmt-name">↳ 第 ${k+1} 版</div></td><td>${pmtStCell(o,k+1)}</td><td style="word-break:break-all">${o.docNo?esc(o.docNo):'—'}</td><td>${pmtDateCell(o)}</td><td>${pmtExpCell(o.validUntil,false)}</td><td>${pmtReasonCell(o)}</td><td>${pmtFilesCell(o)}</td>${isEditor?`<td style="white-space:nowrap"><button class="icon-btn" onclick="pmtOpenM('ver','${p.id}','${o.id}')" title="編輯這個版本">${SV.edit}</button><button class="icon-btn danger" onclick="pmtDelVer('${p.id}','${o.id}')" title="刪除這個版本">${SV.trash}</button></td>`:''}</tr>`;}
+    });
   });
   h+='</tbody></table>';
   if(isEditor)h+=`<button class="btn-add-row" onclick="pmtOpenM('new')">＋ 新增許可</button>`;
-  h+=`<div class="sch-hint">有效期限依「最後一個已核定版本」計算，剩 ${PMT_WARN_DAYS} 天內標黃色、過期標紅色。申請變更時按 ＋ 新增一個「申請中」版本，核定後再按 ✏️ 改成「已核定」並填核定日期與文號。</div>`;
+  h+=`<div class="sch-hint">同名的許可會排在一起，分台中工區、通霄工區（名稱要打一樣才會歸在同一組，新增時可從下拉選既有名稱）。有效期限依「最後一個已核定版本」計算，剩 ${PMT_WARN_DAYS} 天內標黃色、過期標紅色。申請變更時按 ＋ 新增一個「申請中」版本，核定後再按 ✏️ 改成「已核定」並填核定日期與文號。</div>`;
   return h+'</div>';}
 // 編輯視窗：mode = 'new'（新許可＋第一版）｜'info'（只改名稱、主管機關）｜'ver'（新增或編輯版本）
-function pmtOpenM(mode,pid,vid){const p=pid?pmtList().find(x=>x.id===pid):null;if(pid&&!p)return;
+function pmtOpenM(mode,pid,vid,preset){const p=pid?pmtList().find(x=>x.id===pid):null;if(pid&&!p)return;preset=preset||{};
   const v=p&&vid?(p.versions||[]).find(x=>x.id===vid):null;
   const prev=p?pmtEffective(p):null;
   const isNewVer=mode==='ver'&&!v;
   const d=v||{kind:mode==='new'?'new':'change',status:mode==='new'?'approved':'pending',applyDate:isNewVer?todayS():'',approveDate:'',docNo:'',validUntil:isNewVer&&prev?prev.validUntil||'':'',reason:'',note:'',files:[]};
   pmtM={mode,pid,vid,files:(d.files||[]).map(f=>({...f}))};
-  const title=mode==='new'?'新增環保許可':mode==='info'?'編輯許可資料':v?`編輯「${esc(p.name)}」第 ${(p.versions||[]).indexOf(v)+1} 版`:`「${esc(p.name)}」新增變更／展延`;
+  const pn=p?esc(p.name)+(p.site?'（'+esc(p.site)+'）':''):'';
+  const title=mode==='new'?'新增環保許可':mode==='info'?'編輯許可資料':v?`編輯「${pn}」第 ${(p.versions||[]).indexOf(v)+1} 版`:`「${pn}」新增變更／展延`;
   const opt=(o,cur)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===cur?'selected':''}>${t}</option>`).join('');
   let f='';
-  if(mode!=='ver')f+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="form-label">許可項目 *</label><input class="form-input" id="pmName" value="${esc(p?p.name:'')}" placeholder="例：逕流廢水污染削減計畫"></div><div><label class="form-label">主管機關</label><input class="form-input" id="pmAuth" value="${esc(p?p.authority||'':'')}" placeholder="例：彰化縣環境保護局"></div></div>`;
+  if(mode!=='ver'){const names=[...new Set(pmtList().map(x=>(x.name||'').trim()).filter(Boolean))];const site=p?p.site||'':preset.site||(pmtSite!=='All'?pmtSite:PMT_SITES[0]);
+    f+=`<div><label class="form-label">許可項目 *（同名會歸在同一組）</label><input class="form-input" id="pmName" list="pmNames" value="${esc(p?p.name:preset.name||'')}" placeholder="例：逕流廢水污染削減計畫"><datalist id="pmNames">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>`;
+    f+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="form-label">工區 *</label><select class="form-input form-select" id="pmSite">${PMT_SITES.map(st=>`<option ${st===site?'selected':''}>${st}</option>`).join('')}</select></div><div><label class="form-label">主管機關</label><input class="form-input" id="pmAuth" value="${esc(p?p.authority||'':'')}" placeholder="例：臺中市政府環境保護局"></div></div>`;}
   if(mode!=='info'){
     f+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="form-label">類型</label><select class="form-input form-select" id="pmKind">${opt(PMT_KIND,d.kind)}</select></div><div><label class="form-label">狀態</label><select class="form-input form-select" id="pmSt">${opt({pending:'申請中',approved:'已核定'},d.status)}</select></div></div>`;
     f+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="form-label">申請日期</label><input class="form-input" type="date" id="pmApply" value="${esc(d.applyDate||'')}"></div><div><label class="form-label">核定日期（已核定必填）</label><input class="form-input" type="date" id="pmApprove" value="${esc(d.approveDate||'')}"></div></div>`;
@@ -2540,7 +2571,7 @@ function pmtOpenM(mode,pid,vid){const p=pid?pmtList().find(x=>x.id===pid):null;i
   let el=$('mPmt');if(!el){el=document.createElement('div');el.id='mPmt';el.className='modal-overlay';el.onclick=pmtCloseM;document.body.appendChild(el);}
   el.innerHTML=`<div class="modal-box" style="max-width:640px" onclick="event.stopPropagation()"><div class="modal-title">${title}</div><div class="modal-form">${f}<div class="modal-actions"><button class="btn-secondary" onclick="pmtCloseM()">取消</button><button class="btn-primary" id="pmSave" onclick="pmtSaveM()">${mode==='new'||isNewVer?'新增':'儲存'}</button></div></div></div>`;
   el.classList.remove('hidden');pmtRenderFiles();
-  setTimeout(()=>{const x=$('pmName')||$('pmReason');if(x)x.focus();},50);}
+  setTimeout(()=>{const x=(preset.name?$('pmAuth'):$('pmName'))||$('pmReason');if(x)x.focus();},50);}
 function pmtCloseM(){if(pmtBusy&&!confirm('附件還在上傳，確定要關閉？'))return;const el=$('mPmt');if(el)el.classList.add('hidden');pmtM=null;}
 function pmtRenderFiles(){const box=$('pmFiles');if(!box||!pmtM)return;
   box.innerHTML=pmtM.files.map((f,i)=>`<div class="pmt-fitem">📎<a href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.name)}</a><button type="button" class="icon-btn sm danger" onclick="pmtM.files.splice(${i},1);pmtRenderFiles()" title="從這個版本移除（Drive 檔案保留）">✕</button></div>`).join('')+(pmtBusy?`<div class="pmt-fitem" style="color:var(--muted)">⏳ 上傳中 ${pmtBusy} 個檔案…</div>`:'');
@@ -2562,17 +2593,18 @@ async function pmtUpload(input){const files=[...input.files];input.value='';if(!
     finally{pmtBusy--;pmtRenderFiles();}}}
 function pmtSaveM(){const m=pmtM;if(!m||pmtBusy)return;const val=id=>($(id)?$(id).value.trim():'');
   let p=m.pid?pmtList().find(x=>x.id===m.pid):null;
-  if(m.mode!=='ver'){const name=val('pmName');if(!name){alert('請填寫許可項目');return;}
-    if(m.mode==='info'){p.name=name;p.authority=val('pmAuth');save();renderTab();pmtCloseM();showToast('✅ 已更新');return;}}
+  if(m.mode!=='ver'){const name=val('pmName'),site=val('pmSite');if(!name){alert('請填寫許可項目');return;}
+    if(pmtList().some(x=>x!==p&&(x.name||'').trim()===name&&x.site===site)){alert(`「${name}」在${site}已經有了，要記變更請在那一列按 ＋`);return;}
+    if(m.mode==='info'){p.name=name;p.site=site;p.authority=val('pmAuth');save();renderTab();pmtCloseM();showToast('✅ 已更新');return;}}
   const v={kind:val('pmKind'),status:val('pmSt'),applyDate:val('pmApply'),approveDate:val('pmApprove'),docNo:val('pmDoc'),validUntil:val('pmValid'),reason:val('pmReason'),note:val('pmNote'),files:m.files};
   if(v.status==='approved'&&!v.approveDate){alert('已核定的版本請填核定日期');return;}
   if(v.kind!=='new'&&!v.reason){alert('變更、展延請註明原因');return;}
-  if(m.mode==='new'){pmtList().push({id:gid(),name:val('pmName'),authority:val('pmAuth'),versions:[{id:gid(),...v}]});}
+  if(m.mode==='new'){pmtList().push({id:gid(),name:val('pmName'),site:val('pmSite'),authority:val('pmAuth'),versions:[{id:gid(),...v}]});}
   else if(m.vid){const o=(p.versions||[]).find(x=>x.id===m.vid);if(o)Object.assign(o,v);}
   else{if(!p.versions)p.versions=[];p.versions.push({id:gid(),...v});}
   save();renderTab();pmtCloseM();showToast(m.mode==='new'?'✅ 已新增許可':m.vid?'✅ 已儲存':'✅ 已新增版本');}
 function pmtDel(pid){const p=pmtList().find(x=>x.id===pid);if(!p)return;
-  if(!confirm(`刪除「${p.name}」及全部 ${(p.versions||[]).length} 個版本？此動作無法復原。（Drive 上的附件不會刪除）`))return;
+  if(!confirm(`刪除「${p.name}」${p.site?'（'+p.site+'）':''}及全部 ${(p.versions||[]).length} 個版本？此動作無法復原。（Drive 上的附件不會刪除）`))return;
   D.permits=pmtList().filter(x=>x.id!==pid);save();renderTab();}
 function pmtDelVer(pid,vid){const p=pmtList().find(x=>x.id===pid);if(!p)return;const k=(p.versions||[]).findIndex(x=>x.id===vid);if(k<0)return;
   if((p.versions||[]).length<2){alert('這是唯一的版本，請改用刪除整個許可');return;}
