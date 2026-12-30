@@ -143,9 +143,13 @@ textarea{resize:vertical}
 .main-tab::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2.5px;border-radius:2px;background:var(--accent-bar);box-shadow:0 0 10px rgba(0,152,69,.8);transform:scaleX(0);transition:transform .25s cubic-bezier(.4,0,.2,1)}
 .main-tab:hover{color:var(--text)}
 .main-tab.active{color:var(--accent2)}
-.main-tab.tab-hidden{opacity:.5}
-.main-tab.tab-hidden.active{opacity:.8}
-.tab-hid-tag{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--bg2);color:var(--faint);font-size:10px;font-weight:600}
+.tab-hid-more{background:none;border:none;color:var(--faint);font-size:12px;padding:7px 12px;border-radius:var(--r-sm);cursor:pointer;font-family:inherit;white-space:nowrap;align-self:center;margin-left:auto;transition:.16s}
+.tab-hid-more:hover{color:var(--accent2);background:rgba(0,176,80,.1)}
+.tab-hid-menu{position:fixed;z-index:9000;min-width:180px;background:#fff;border:1px solid var(--border,#dde3ea);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:6px}
+.tab-hid-menu .thm-h{font-size:11px;color:var(--faint);padding:4px 8px 6px}
+.tab-hid-menu button{display:flex;width:100%;align-items:center;gap:8px;background:none;border:none;padding:8px 10px;border-radius:6px;font-size:13px;font-family:inherit;color:var(--text);cursor:pointer;text-align:left}
+.tab-hid-menu button:hover{background:rgba(0,176,80,.1);color:var(--accent2)}
+.tab-hid-menu button .thm-r{margin-left:auto;font-size:11px;color:var(--faint)}
 .main-tab.active::before{opacity:1}
 .main-tab.active::after{transform:scaleX(1)}
 .tab-edit-wrap{display:flex;align-items:center;gap:4px;padding:4px 8px;margin:0;background:rgba(0,176,80,.12);box-shadow:inset 0 -2.5px 0 var(--accent-bar)}
@@ -2205,7 +2209,7 @@ function renderFooter(){
   const ld=$('ftrLoaded');if(ld)ld.textContent=`${dateS(LOADED_AT)} ${String(LOADED_AT.getHours()).padStart(2,'0')}:${String(LOADED_AT.getMinutes()).padStart(2,'0')}`;
   const ul=$('ftrLinks');if(!ul)return;
   const hidden=D.hiddenTabs||[];let h='';
-  (D.parts||[]).forEach(p=>{if(!isEditor&&(hidden.includes(p.key)||p.key==='weekly'))return;h+=`<li><button onclick="switchTab('${p.key}');window.scrollTo({top:0,behavior:'smooth'})">${p.icon} ${esc(p.title)}</button></li>`;});
+  (D.parts||[]).forEach(p=>{if(hidden.includes(p.key)||(!isEditor&&p.key==='weekly'))return;h+=`<li><button onclick="switchTab('${p.key}');window.scrollTo({top:0,behavior:'smooth'})">${p.icon} ${esc(p.title)}</button></li>`;});
   h+=`<li><button onclick="openGS()">🔍 全站搜尋 <span style="font-size:11px;opacity:.6">Ctrl+K</span></button></li>`;
   if(!isEditor)h+=`<li><button onclick="showLogin()">🔑 編輯者登入</button></li>`;
   ul.innerHTML=h;
@@ -2262,9 +2266,11 @@ document.addEventListener('keydown',e=>{
 
 // ═══ Render ═══
 function renderAll(){renderAuth();renderTabs();if(D.schMonths&&D.schMonths.length&&!D.schMonths.includes(schViewMonth))schViewMonth=D.schMonths[0];renderTab();try{renderChrome();}catch(e){console.warn('renderChrome:',e);}}
-function renderTabs(){let h='';const hidden=D.hiddenTabs||[];D.parts.forEach(p=>{if(!isEditor&&(hidden.includes(p.key)||p.key==='weekly'))return;const isActive=activeTab===p.key,isEditing=editingTabKey===p.key;
+function renderTabs(){let h='';const hidden=D.hiddenTabs||[];D.parts.forEach(p=>{if(hidden.includes(p.key)||(!isEditor&&p.key==='weekly'))return;const isActive=activeTab===p.key,isEditing=editingTabKey===p.key;
   if(isEditing)h+=`<div class="tab-edit-wrap"><span>${p.icon}</span><input id="tabEditIn" value="${esc(p.title)}" onkeydown="if(event.key==='Enter')cfmTabEdit();if(event.key==='Escape')canTabEdit()"><button class="icon-btn sm success" onclick="cfmTabEdit()">${SV.check}</button><button class="icon-btn sm" onclick="canTabEdit()">${SV.x}</button></div>`;
-  else h+=`<button class="main-tab ${isActive?'active':''}${hidden.includes(p.key)?' tab-hidden':''}" onclick="switchTab('${p.key}')" ${hidden.includes(p.key)?'title="已隱藏：訪客看不到這個頁籤，只有編輯者看得到"':''}>${p.icon} ${esc(p.title)}${hidden.includes(p.key)?'<span class="tab-hid-tag">隱藏中</span>':''}${isActive&&isEditor?`<span class="tab-edit-btn" onclick="event.stopPropagation();startTabEdit('${p.key}')">✏️</span><span class="tab-edit-btn" onclick="event.stopPropagation();toggleHideTab('${p.key}')" title="${hidden.includes(p.key)?'顯示':'隱藏'}頁籤">${hidden.includes(p.key)?'👁':'🚫'}</span>`:''}</button>`;});
+  else h+=`<button class="main-tab ${isActive?'active':''}" onclick="switchTab('${p.key}')">${p.icon} ${esc(p.title)}${isActive&&isEditor?`<span class="tab-edit-btn" onclick="event.stopPropagation();startTabEdit('${p.key}')">✏️</span><span class="tab-edit-btn" onclick="event.stopPropagation();toggleHideTab('${p.key}')" title="隱藏頁籤">🚫</span>`:''}</button>`;});
+  const hidParts=D.parts.filter(p=>hidden.includes(p.key));
+  if(isEditor&&hidParts.length)h+=`<button class="tab-hid-more" onclick="event.stopPropagation();openHidTabMenu(this)" title="已隱藏的頁籤，點選可恢復顯示">👁 已隱藏 ${hidParts.length}</button>`;
   if(!isEditor)h+=`<button class="btn-login-tiny" onclick="showLogin()" style="margin-left:auto">🔑</button>`;
   $('mainTabs').innerHTML=h;if(editingTabKey){const inp=$('tabEditIn');if(inp){inp.focus();inp.select();}}}
 function startTabEdit(key){editingTabKey=key;renderTabs();}
@@ -4693,9 +4699,25 @@ function toggleHideTab(key){
   if(!D.rosterData)D.rosterData={};
   if(D.hiddenTabs.includes(key))D.hiddenTabs=D.hiddenTabs.filter(k=>k!==key);
   else D.hiddenTabs.push(key);
-  // 編輯者仍看得到隱藏的頁籤（變淡＋「隱藏中」），訪客才看不到
-  showToast(D.hiddenTabs.includes(key)?'🚫 已隱藏：訪客看不到這個頁籤（編輯者仍會看到，顯示為淡色）':'👁 已恢復顯示');
-  save();renderTabs();renderFooter();
+  // 隱藏後所有人（含編輯者）都看不到；編輯者從頁籤列尾端「👁 已隱藏 N」恢復
+  const nowHidden=D.hiddenTabs.includes(key);
+  showToast(nowHidden?'🚫 已隱藏（要恢復請點頁籤列右側「👁 已隱藏」）':'👁 已恢復顯示');
+  save();
+  if(nowHidden&&activeTab===key){const first=D.parts.find(p=>!D.hiddenTabs.includes(p.key));if(first){switchTab(first.key);renderFooter();return;}}
+  if(!nowHidden){switchTab(key);renderFooter();return;}
+  renderTabs();renderFooter();
+}
+function closeHidTabMenu(){const m=document.getElementById('tabHidMenu');if(m)m.remove();document.removeEventListener('click',closeHidTabMenu);}
+function openHidTabMenu(btn){
+  if(document.getElementById('tabHidMenu')){closeHidTabMenu();return;}
+  const hidden=D.hiddenTabs||[];const parts=D.parts.filter(p=>hidden.includes(p.key));if(!parts.length)return;
+  const m=document.createElement('div');m.id='tabHidMenu';m.className='tab-hid-menu';
+  m.innerHTML='<div class="thm-h">已隱藏的頁籤（點選恢復顯示）</div>'+parts.map(p=>`<button onclick="closeHidTabMenu();toggleHideTab('${p.key}')">${p.icon} ${esc(p.title)}<span class="thm-r">恢復</span></button>`).join('');
+  m.addEventListener('click',e=>e.stopPropagation());
+  document.body.appendChild(m);
+  const r=btn.getBoundingClientRect();
+  m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.right-m.offsetWidth,window.innerWidth-m.offsetWidth-8))+'px';
+  setTimeout(()=>document.addEventListener('click',closeHidTabMenu),0);
 }
 
 // ══ RTE Image Insert (upload to Drive via GAS) ══
