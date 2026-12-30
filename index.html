@@ -154,7 +154,8 @@ textarea{resize:vertical}
 .main-tab.active::after{transform:scaleX(1)}
 .tab-edit-wrap{display:flex;align-items:center;gap:4px;padding:4px 8px;margin:0;background:rgba(0,176,80,.12);box-shadow:inset 0 -2.5px 0 var(--accent-bar)}
 .tab-edit-wrap input{padding:5px 9px;border:1px solid var(--accent-bar);border-radius:var(--r-sm);font-size:13px;font-weight:600;font-family:inherit;background:#fff;color:var(--text);width:140px}
-.tab-edit-btn{background:none;border:none;color:var(--faint);cursor:pointer;font-size:11px;padding:2px 4px;border-radius:4px;transition:.14s;margin-left:-2px}
+.tab-edit-btn{background:none;border:none;color:var(--faint);cursor:pointer;font-size:11px;padding:2px 4px;border-radius:4px;transition:.14s;margin-left:-2px;position:relative;z-index:1}
+.main-tab::before,.main-tab::after{pointer-events:none}
 .tab-edit-btn:hover{color:var(--accent2);background:rgba(0,176,80,.12)}
 .btn-login-tiny{background:none;border:none;color:var(--faint);font-size:13px;padding:7px 12px;border-radius:var(--r-sm);cursor:pointer;font-family:inherit;transition:.16s;white-space:nowrap;align-self:center}
 .btn-login-tiny:hover{color:var(--accent2);background:rgba(0,176,80,.1)}
