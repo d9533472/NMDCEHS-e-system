@@ -55,6 +55,7 @@ var STORAGE = {
   contacts:          'A22',
   lineNotify:        'A23',   // LINE 提醒設定（LINE 機器人的 GAS 只讀這格）
   lineMemos:         'A24',   // LINE 每日提醒的「今日其他提醒事項」[{id,date,text,by,at}]（網頁與 LINE /提醒 都能加）
+  permits:           'A25',   // 環保許可 [{id,name,authority,versions:[...]}]（讀寫依這張表的順序對應 A1、A2…，新欄位一定要加在最後）
 };
 var LAST_SYNC_CELL = 'B1';
 var VISITS_CELL = 'B2';
@@ -185,6 +186,10 @@ function saveAllData(payload) {
   // 改版前就開著的分頁沒有 lineMemos 這個欄位，存檔時保留雲端原本的，不要清空
   if (payload.lineMemos === undefined) {
     try { var lm = sheet.getRange(STORAGE.lineMemos).getValue(); payload.lineMemos = lm ? JSON.parse(lm) : []; } catch (e) { payload.lineMemos = []; }
+  }
+  // 改版前就開著的分頁沒有 permits，同樣保留雲端原本的
+  if (payload.permits === undefined) {
+    try { var pm = sheet.getRange(STORAGE.permits).getValue(); payload.permits = pm ? JSON.parse(pm) : []; } catch (e) { payload.permits = []; }
   }
   var seenOps = Array.isArray(payload._lineOps) ? payload._lineOps : [];
   applyLineInbox_(payload, readLineInbox_(sheet).filter(function(o) { return seenOps.indexOf(o.opId) < 0; }));

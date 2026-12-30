@@ -505,6 +505,40 @@ body.season-dec .site-header::after{content:"";position:absolute;left:0;right:0;
 .scope-table td{vertical-align:top}
 .scope-badge{display:inline-block;min-width:98px;padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:600;line-height:1.3;text-align:center;font-family:var(--mono);letter-spacing:.02em}
 .scope-badge small{display:block;font-family:'Noto Sans TC',sans-serif;font-size:9.5px;font-weight:500;opacity:.75;letter-spacing:.04em;margin-top:1px}
+/* ══ 環保許可 ══ */
+.pmt-sum{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pmt-chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--edge2);background:rgba(255,255,255,.75);color:var(--muted)}
+.pmt-chip b{font-family:var(--mono)}
+.pmt-chip.over{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger)}
+.pmt-chip.soon{background:#fef3c7;border-color:#fcd34d;color:#92400e}
+.pmt-chip.pend{background:#eef2ff;border-color:#c7d2fe;color:#3730a3}
+.pmt-table{min-width:1040px}
+.pmt-table td{vertical-align:top}
+.pmt-name{font-weight:700;color:var(--text)}
+.pmt-name small{display:block;font-weight:500;font-size:11.5px;color:var(--faint);margin-top:3px}
+.pmt-ver{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted);margin-right:6px}
+.pmt-st{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.pmt-st-ok{background:#e4f2ee;color:#2b6f62}
+.pmt-st-pend{background:#eef2ff;color:#3730a3}
+.pmt-kind{display:block;font-size:11px;color:var(--faint);margin-top:4px}
+.pmt-date{white-space:nowrap}
+.pmt-date small{display:block;font-size:11px;color:var(--faint)}
+.pmt-exp{white-space:nowrap}
+.pmt-exp small{display:block;font-size:10.5px;font-weight:700}
+.pmt-exp-soon{color:#b45309;font-weight:700}
+.pmt-exp-over{color:var(--danger);font-weight:700}
+.pmt-reason{font-size:12.5px;line-height:1.65;min-width:180px;max-width:300px;white-space:pre-wrap;word-break:break-word}
+.pmt-note{display:block;font-size:11.5px;color:var(--faint);margin-top:4px}
+.pmt-file{display:block;font-size:12px;color:var(--accent2);text-decoration:none;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.8}
+.pmt-file:hover{text-decoration:underline}
+.pmt-tog{display:inline-flex;align-items:center;gap:4px;margin-top:6px;height:24px;padding:0 9px;border-radius:999px;border:1px solid var(--edge2);background:#fff;color:var(--muted);font-size:11px;font-weight:600;cursor:pointer;font-family:inherit}
+.pmt-tog:hover{border-color:var(--accent-bar);color:var(--accent2)}
+.pmt-tog.open{background:var(--bg2)}
+.pmt-hist td{background:rgba(10,27,42,.035);font-size:12.5px;color:var(--muted);padding-top:10px;padding-bottom:10px}
+.pmt-hist .pmt-name{font-weight:500;color:var(--muted);font-size:12px}
+.pmt-flist{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.pmt-fitem{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:8px;background:var(--bg2);font-size:12.5px}
+.pmt-fitem a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accent2);text-decoration:none}
 .scope-badge.sc-bid{background:var(--bg2);color:var(--muted);box-shadow:inset 0 0 0 1px var(--edge2)}
 .scope-badge.sc-so{background:var(--gold-bg);color:var(--gold-text);box-shadow:inset 0 0 0 1px var(--gold-line)}
 .scope-badge.sc-on{background:var(--cyan-dim);color:var(--cyan);box-shadow:inset 0 0 0 1px rgba(20,163,187,.34),0 2px 10px -4px rgba(20,163,187,.7)}
@@ -1460,7 +1494,7 @@ const DEFAULT_SCOPES=[
   {supplier:'LeBay',     sr:'PRJ-SEC-2025-1332',scope:'Beach cleanup event',                                                status:'Complete'},
 ];
 function makeDefault(){return{hiddenTabs:[],vessels:[],contacts:[],eventTypes:JSON.parse(JSON.stringify(DEFAULT_EVENT_TYPES)),
-  parts:[{key:'bulletin',icon:'📢',title:'公告欄'},{key:'tracker',icon:'📋',title:'追蹤事項'},{key:'weekly',icon:'📧',title:'週報設定'},{key:'documents',icon:'📑',title:'紙本文件紀錄'},{key:'envscope',icon:'🧭',title:'環保委外項目'},{key:'links',icon:'🔗',title:'系統連結'},{key:'schedule',icon:'📅',title:'班表'},{key:'events',icon:'⭐',title:'重點活動'},{key:'contacts',icon:'📇',title:'聯絡人'}],
+  parts:[{key:'bulletin',icon:'📢',title:'公告欄'},{key:'tracker',icon:'📋',title:'追蹤事項'},{key:'weekly',icon:'📧',title:'週報設定'},{key:'documents',icon:'📑',title:'紙本文件紀錄'},{key:'envscope',icon:'🧭',title:'環保委外項目'},{key:'permits',icon:'📜',title:'環保許可'},{key:'links',icon:'🔗',title:'系統連結'},{key:'schedule',icon:'📅',title:'班表'},{key:'events',icon:'⭐',title:'重點活動'},{key:'contacts',icon:'📇',title:'聯絡人'}],
   bulletins:[{id:gid(),text:'<b>歡迎使用 Environmental E-System！</b><br>本系統用於管理環保相關工具連結、追蹤事項及公告。',date:todayS()}],
   tasks:[],documents:DEFAULT_DOCS.map(d=>({...d,id:gid()})),docLastUpdated:'',docNotes:'',
   sections:[],schedule:[{url:'',label:'班表 1'},{url:'',label:'班表 2'}],scheduleData:{},schMonths:['2026-03','2026-04']
@@ -1862,7 +1896,7 @@ function fixData(){
   if(!D.rosterData)D.rosterData={};
   if(!D.archivedBulletins)D.archivedBulletins=[];
   if(!D.events)D.events=[];
-  if(!D.otRecords)D.otRecords={};if(!D.leaveRecords)D.leaveRecords={};if(!D.parts)D.parts=makeDefault().parts;if(!D.parts.find(p=>p.key==='documents'))D.parts.splice(2,0,{key:'documents',icon:'📑',title:'紙本文件紀錄'});if(!D.parts.find(p=>p.key==='events'))D.parts.push({key:'events',icon:'⭐',title:'重點活動'});if(!D.contacts)D.contacts=[];ctMigratePhone();if(!D.parts.find(p=>p.key==='contacts'))D.parts.push({key:'contacts',icon:'📇',title:'聯絡人'});if(!D.parts.find(p=>p.key==='envscope')){const di=D.parts.findIndex(p=>p.key==='documents');D.parts.splice(di<0?D.parts.length:di+1,0,{key:'envscope',icon:'🧭',title:'環保委外項目'});}if(!D.envScopes)D.envScopes=[];if(!D.archivedScopes)D.archivedScopes=[];if(!D.envScopeSeeded&&!D.envScopes.length&&!D.archivedScopes.length){D.envScopes=DEFAULT_SCOPES.map(s=>({...s,id:gid(),note:''}));D.envScopeSeeded=1;}if(!D.parts.find(p=>p.key==='weekly')){const ti=D.parts.findIndex(p=>p.key==='tracker');D.parts.splice(ti<0?D.parts.length:ti+1,0,{key:'weekly',icon:'📧',title:'週報設定'});}D.parts=D.parts.filter(p=>p.key!=='vessels');if(!D.vessels)D.vessels=[];if(!D.schedule)D.schedule=[{url:'',label:'班表 1'},{url:'',label:'班表 2'}];if(!D.documents)D.documents=[];if(!D.docNotes)D.docNotes='';if(!D.docLastUpdated)D.docLastUpdated='';if(!D.scheduleData)D.scheduleData={};if(!D.schMonths||!D.schMonths.length)D.schMonths=[todayS().slice(0,7)];if(D.documents.length===0&&!D.docLastUpdated)D.documents=DEFAULT_DOCS.map(d=>({...d,id:gid()}));seedSchedule();}
+  if(!D.otRecords)D.otRecords={};if(!D.leaveRecords)D.leaveRecords={};if(!D.parts)D.parts=makeDefault().parts;if(!D.parts.find(p=>p.key==='documents'))D.parts.splice(2,0,{key:'documents',icon:'📑',title:'紙本文件紀錄'});if(!D.parts.find(p=>p.key==='events'))D.parts.push({key:'events',icon:'⭐',title:'重點活動'});if(!D.contacts)D.contacts=[];ctMigratePhone();if(!D.parts.find(p=>p.key==='contacts'))D.parts.push({key:'contacts',icon:'📇',title:'聯絡人'});if(!D.parts.find(p=>p.key==='envscope')){const di=D.parts.findIndex(p=>p.key==='documents');D.parts.splice(di<0?D.parts.length:di+1,0,{key:'envscope',icon:'🧭',title:'環保委外項目'});}if(!D.parts.find(p=>p.key==='permits')){const si=D.parts.findIndex(p=>p.key==='envscope');D.parts.splice(si<0?D.parts.length:si+1,0,{key:'permits',icon:'📜',title:'環保許可'});}if(!Array.isArray(D.permits))D.permits=[];if(!D.envScopes)D.envScopes=[];if(!D.archivedScopes)D.archivedScopes=[];if(!D.envScopeSeeded&&!D.envScopes.length&&!D.archivedScopes.length){D.envScopes=DEFAULT_SCOPES.map(s=>({...s,id:gid(),note:''}));D.envScopeSeeded=1;}if(!D.parts.find(p=>p.key==='weekly')){const ti=D.parts.findIndex(p=>p.key==='tracker');D.parts.splice(ti<0?D.parts.length:ti+1,0,{key:'weekly',icon:'📧',title:'週報設定'});}D.parts=D.parts.filter(p=>p.key!=='vessels');if(!D.vessels)D.vessels=[];if(!D.schedule)D.schedule=[{url:'',label:'班表 1'},{url:'',label:'班表 2'}];if(!D.documents)D.documents=[];if(!D.docNotes)D.docNotes='';if(!D.docLastUpdated)D.docLastUpdated='';if(!D.scheduleData)D.scheduleData={};if(!D.schMonths||!D.schMonths.length)D.schMonths=[todayS().slice(0,7)];if(D.documents.length===0&&!D.docLastUpdated)D.documents=DEFAULT_DOCS.map(d=>({...d,id:gid()}));seedSchedule();}
 
 function seedSchedule(){
   if(!D.scheduleData)D.scheduleData={};
@@ -2235,7 +2269,7 @@ function renderTab(){window.renderTab=renderTab;window.activeTab=activeTab;let h
   if(mc&&mc.parentNode!==document.body)document.body.appendChild(mc);
   if(activeTab!=='weekly'&&mc&&mc.classList.contains('as-page')){mc.classList.remove('as-page');mc.classList.add('hidden');}
   // (listener wiring below)
-  if(activeTab==='bulletin')h=renderBulHTML();else if(activeTab==='tracker')h=renderTrkHTML();else if(activeTab==='documents')h=renderDocHTML();else if(activeTab==='envscope')h=renderScopeHTML();else if(activeTab==='links')h=renderLinksHTML();else if(activeTab==='schedule')h=renderSchHTML();else if(activeTab==='events')h=renderEventsHTML();else if(activeTab==='contacts')h=renderContactsHTML();else if(activeTab==='weekly')h='<div id="weeklyHost"></div>';
+  if(activeTab==='bulletin')h=renderBulHTML();else if(activeTab==='tracker')h=renderTrkHTML();else if(activeTab==='documents')h=renderDocHTML();else if(activeTab==='envscope')h=renderScopeHTML();else if(activeTab==='permits')h=renderPermitHTML();else if(activeTab==='links')h=renderLinksHTML();else if(activeTab==='schedule')h=renderSchHTML();else if(activeTab==='events')h=renderEventsHTML();else if(activeTab==='contacts')h=renderContactsHTML();else if(activeTab==='weekly')h='<div id="weeklyHost"></div>';
   $('tabContent').innerHTML=h;if(activeTab==='weekly'&&mc){$('weeklyHost').appendChild(mc);mc.classList.add('as-page');mc.classList.remove('hidden');if(!wasWeekly)loadMailCfgPage();}try{initDrag();}catch(e){}if(eSecId){const inp=$('rn_'+eSecId);if(inp){inp.focus();inp.select();}}(D.sections||[]).forEach(s=>{if(openSec[s.id]===undefined)openSec[s.id]=true;});try{renderInfoBar();}catch(e){}}
 
 // ═══ 1 BULLETIN ═══
@@ -2442,6 +2476,108 @@ function saveCt(){
 function delCt(id){const c=ctList().find(x=>x.id===id);if(!confirm(`刪除聯絡人「${c?c.name||'':''}」？`))return;D.contacts=ctList().filter(x=>x.id!==id);save();renderTab();}
 
 // ═══ 3.5 環保委外項目 ENV SCOPE ═══
+// ══ 環保許可（D.permits → Sheet A25）════════════════════════════════
+// 每個許可（空污費、逕流廢水計畫…）有多個版本，依新增順序排；表格只顯示最新一版，按「歷史版本」展開舊版本。
+// 版本：{id,kind:'new'|'change'|'renew',status:'pending'|'approved',applyDate,approveDate,docNo,validUntil,reason,note,files:[{name,url,size,uploadedAt}]}
+// 有效期限看「最後一個已核定版本」：申請中的變更還沒生效，期限仍以上一版為準。
+const PMT_KIND={new:'首次核定',change:'變更',renew:'展延'};
+const PMT_WARN_DAYS=90;   // 剩幾天內標黃色提醒
+const PMT_FOLDER='EHS-環保許可';   // Drive：船舶附件根目錄底下的子資料夾
+let pmtOpen={},pmtM=null,pmtBusy=0;
+function pmtList(){if(!Array.isArray(D.permits))D.permits=[];return D.permits;}
+function pmtLatest(p){const vs=p.versions||[];return vs[vs.length-1]||null;}
+function pmtEffective(p){const vs=(p.versions||[]).filter(v=>v.status==='approved');return vs[vs.length-1]||null;}
+function pmtDays(d){return Math.round((new Date(d+'T00:00:00')-new Date(todayS()+'T00:00:00'))/864e5);}
+function pmtExpState(p){const e=pmtEffective(p);if(!e||!e.validUntil)return '';const n=pmtDays(e.validUntil);return n<0?'over':n<=PMT_WARN_DAYS?'soon':'';}
+function pmtExpCell(d,remind){if(!d)return '<span style="color:var(--faint)">—</span>';if(!remind)return `<span class="pmt-exp">${esc(d)}</span>`;
+  const n=pmtDays(d),cls=n<0?'pmt-exp-over':n<=PMT_WARN_DAYS?'pmt-exp-soon':'';
+  const tag=n<0?`已過期 ${-n} 天`:n<=PMT_WARN_DAYS?`剩 ${n} 天`:'';
+  return `<span class="pmt-exp ${cls}">${esc(d)}${tag?`<small>${tag}</small>`:''}</span>`;}
+function pmtDateCell(v){if(v.status==='pending')return `<span class="pmt-date">—<small>${v.applyDate?'申請 '+esc(v.applyDate):'申請中'}</small></span>`;
+  return `<span class="pmt-date">${esc(v.approveDate||'—')}${v.applyDate?`<small>申請 ${esc(v.applyDate)}</small>`:''}</span>`;}
+function pmtFilesCell(v){return (v.files||[]).map(f=>`<a class="pmt-file" href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join('')||'<span style="color:var(--faint)">—</span>';}
+function pmtReasonCell(v){return `<div class="pmt-reason">${v.reason?esc(v.reason):'<span style="color:var(--faint)">—</span>'}${v.note?`<span class="pmt-note">📝 ${esc(v.note)}</span>`:''}</div>`;}
+function pmtStCell(v,no){return `<span class="pmt-ver">v${no}</span>${v.status==='pending'?'<span class="pmt-st pmt-st-pend">申請中</span>':'<span class="pmt-st pmt-st-ok">已核定</span>'}<span class="pmt-kind">${PMT_KIND[v.kind]||''}</span>`;}
+function renderPermitHTML(){const list=pmtList();
+  let h='<div class="card" style="overflow-x:auto">';
+  const over=list.filter(p=>pmtExpState(p)==='over').length,soon=list.filter(p=>pmtExpState(p)==='soon').length,pend=list.filter(p=>(pmtLatest(p)||{}).status==='pending').length;
+  h+=`<div class="pmt-sum"><span class="pmt-chip">📜 許可 <b>${list.length}</b> 項</span>${over?`<span class="pmt-chip over">⛔ 已過期 <b>${over}</b></span>`:''}${soon?`<span class="pmt-chip soon">⚠ ${PMT_WARN_DAYS} 天內到期 <b>${soon}</b></span>`:''}${pend?`<span class="pmt-chip pend">⏳ 申請中 <b>${pend}</b></span>`:''}</div>`;
+  const cols=isEditor?9:8;
+  h+=`<table class="doc-table pmt-table"><thead><tr><th style="width:40px">#</th><th style="width:190px">許可項目<small>主管機關</small></th><th style="width:130px">版本<small>狀態</small></th><th style="width:150px">核定文號</th><th style="width:110px">核定日期</th><th style="width:120px">有效期限</th><th>變更原因<small>備註</small></th><th style="width:190px">附件</th>${isEditor?'<th style="width:150px"></th>':''}</tr></thead><tbody>`;
+  if(!list.length)h+=`<tr><td colspan="${cols}" class="tracker-empty">尚無環保許可${isEditor?'，按下方「＋ 新增許可」開始建立':''}</td></tr>`;
+  list.forEach((p,pi)=>{const vs=p.versions||[],v=pmtLatest(p);if(!v)return;const eff=pmtEffective(p),open=!!pmtOpen[p.id];
+    const ar=isEditor?`<button class="icon-btn sm" onclick="moveItem('permits',${pi},-1)" ${pi===0?'disabled':''}>▲</button><button class="icon-btn sm" onclick="moveItem('permits',${pi},1)" ${pi===list.length-1?'disabled':''}>▼</button>`:'';
+    const tog=vs.length>1?`<button class="pmt-tog ${open?'open':''}" onclick="pmtOpen['${p.id}']=!pmtOpen['${p.id}'];renderTab()">${open?'▲':'▼'} 歷史版本 ${vs.length-1}</button>`:'';
+    // 最新一版是申請中時，文號／有效期限仍以最後一個已核定版本為準
+    const docNo=v.status==='pending'&&eff?eff.docNo:v.docNo;
+    h+=`<tr><td class="doc-num">${pi+1}</td><td><div class="pmt-name">${esc(p.name)}${p.authority?`<small>${esc(p.authority)}</small>`:''}</div>${tog}</td><td>${pmtStCell(v,vs.length)}</td><td style="font-size:12.5px;word-break:break-all">${docNo?esc(docNo):'<span style="color:var(--faint)">—</span>'}</td><td>${pmtDateCell(v)}</td><td>${pmtExpCell(eff&&eff.validUntil,true)}</td><td>${pmtReasonCell(v)}</td><td>${pmtFilesCell(v)}</td>${isEditor?`<td style="white-space:nowrap">${ar}<button class="icon-btn accent" onclick="pmtOpenM('ver','${p.id}')" title="新增變更／展延版本">＋</button><button class="icon-btn" onclick="pmtOpenM('ver','${p.id}','${v.id}')" title="編輯最新版本">${SV.edit}</button><button class="icon-btn" onclick="pmtOpenM('info','${p.id}')" title="編輯許可名稱／主管機關">🏷</button><button class="icon-btn danger" onclick="pmtDel('${p.id}')" title="刪除整個許可">${SV.trash}</button></td>`:''}</tr>`;
+    if(open)for(let k=vs.length-2;k>=0;k--){const o=vs[k];
+      h+=`<tr class="pmt-hist"><td></td><td><div class="pmt-name">↳ 第 ${k+1} 版</div></td><td>${pmtStCell(o,k+1)}</td><td style="word-break:break-all">${o.docNo?esc(o.docNo):'—'}</td><td>${pmtDateCell(o)}</td><td>${pmtExpCell(o.validUntil,false)}</td><td>${pmtReasonCell(o)}</td><td>${pmtFilesCell(o)}</td>${isEditor?`<td style="white-space:nowrap"><button class="icon-btn" onclick="pmtOpenM('ver','${p.id}','${o.id}')" title="編輯這個版本">${SV.edit}</button><button class="icon-btn danger" onclick="pmtDelVer('${p.id}','${o.id}')" title="刪除這個版本">${SV.trash}</button></td>`:''}</tr>`;}
+  });
+  h+='</tbody></table>';
+  if(isEditor)h+=`<button class="btn-add-row" onclick="pmtOpenM('new')">＋ 新增許可</button>`;
+  h+=`<div class="sch-hint">有效期限依「最後一個已核定版本」計算，剩 ${PMT_WARN_DAYS} 天內標黃色、過期標紅色。申請變更時按 ＋ 新增一個「申請中」版本，核定後再按 ✏️ 改成「已核定」並填核定日期與文號。</div>`;
+  return h+'</div>';}
+// 編輯視窗：mode = 'new'（新許可＋第一版）｜'info'（只改名稱、主管機關）｜'ver'（新增或編輯版本）
+function pmtOpenM(mode,pid,vid){const p=pid?pmtList().find(x=>x.id===pid):null;if(pid&&!p)return;
+  const v=p&&vid?(p.versions||[]).find(x=>x.id===vid):null;
+  const prev=p?pmtEffective(p):null;
+  const isNewVer=mode==='ver'&&!v;
+  const d=v||{kind:mode==='new'?'new':'change',status:mode==='new'?'approved':'pending',applyDate:isNewVer?todayS():'',approveDate:'',docNo:'',validUntil:isNewVer&&prev?prev.validUntil||'':'',reason:'',note:'',files:[]};
+  pmtM={mode,pid,vid,files:(d.files||[]).map(f=>({...f}))};
+  const title=mode==='new'?'新增環保許可':mode==='info'?'編輯許可資料':v?`編輯「${esc(p.name)}」第 ${(p.versions||[]).indexOf(v)+1} 版`:`「${esc(p.name)}」新增變更／展延`;
+  const opt=(o,cur)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k===cur?'selected':''}>${t}</option>`).join('');
+  let f='';
+  if(mode!=='ver')f+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="form-label">許可項目 *</label><input class="form-input" id="pmName" value="${esc(p?p.name:'')}" placeholder="例：逕流廢水污染削減計畫"></div><div><label class="form-label">主管機關</label><input class="form-input" id="pmAuth" value="${esc(p?p.authority||'':'')}" placeholder="例：彰化縣環境保護局"></div></div>`;
+  if(mode!=='info'){
+    f+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="form-label">類型</label><select class="form-input form-select" id="pmKind">${opt(PMT_KIND,d.kind)}</select></div><div><label class="form-label">狀態</label><select class="form-input form-select" id="pmSt">${opt({pending:'申請中',approved:'已核定'},d.status)}</select></div></div>`;
+    f+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="form-label">申請日期</label><input class="form-input" type="date" id="pmApply" value="${esc(d.applyDate||'')}"></div><div><label class="form-label">核定日期（已核定必填）</label><input class="form-input" type="date" id="pmApprove" value="${esc(d.approveDate||'')}"></div></div>`;
+    f+=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><label class="form-label">核定文號／許可證號</label><input class="form-input" id="pmDoc" value="${esc(d.docNo||'')}" placeholder="例：府授環水字第 1150012345 號"></div><div><label class="form-label">有效期限</label><input class="form-input" type="date" id="pmValid" value="${esc(d.validUntil||'')}"></div></div>`;
+    f+=`<div><label class="form-label">變更原因（變更、展延必填）</label><textarea class="form-input form-textarea" id="pmReason" rows="3" placeholder="例：增設沉砂池、施工範圍調整">${esc(d.reason||'')}</textarea></div>`;
+    f+=`<div><label class="form-label">備註</label><input class="form-input" id="pmNote" value="${esc(d.note||'')}"></div>`;
+    f+=`<div><label class="form-label">附件（核定函、計畫書…，每個 20MB 以內）</label><div class="pmt-flist" id="pmFiles"></div><input type="file" id="pmFileIn" multiple style="display:none" onchange="pmtUpload(this)"><button type="button" class="btn-add-row" onclick="$('pmFileIn').click()">📎 上傳附件</button></div>`;
+  }
+  let el=$('mPmt');if(!el){el=document.createElement('div');el.id='mPmt';el.className='modal-overlay';el.onclick=pmtCloseM;document.body.appendChild(el);}
+  el.innerHTML=`<div class="modal-box" style="max-width:640px" onclick="event.stopPropagation()"><div class="modal-title">${title}</div><div class="modal-form">${f}<div class="modal-actions"><button class="btn-secondary" onclick="pmtCloseM()">取消</button><button class="btn-primary" id="pmSave" onclick="pmtSaveM()">${mode==='new'||isNewVer?'新增':'儲存'}</button></div></div></div>`;
+  el.classList.remove('hidden');pmtRenderFiles();
+  setTimeout(()=>{const x=$('pmName')||$('pmReason');if(x)x.focus();},50);}
+function pmtCloseM(){if(pmtBusy&&!confirm('附件還在上傳，確定要關閉？'))return;const el=$('mPmt');if(el)el.classList.add('hidden');pmtM=null;}
+function pmtRenderFiles(){const box=$('pmFiles');if(!box||!pmtM)return;
+  box.innerHTML=pmtM.files.map((f,i)=>`<div class="pmt-fitem">📎<a href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">${esc(f.name)}</a><button type="button" class="icon-btn sm danger" onclick="pmtM.files.splice(${i},1);pmtRenderFiles()" title="從這個版本移除（Drive 檔案保留）">✕</button></div>`).join('')+(pmtBusy?`<div class="pmt-fitem" style="color:var(--muted)">⏳ 上傳中 ${pmtBusy} 個檔案…</div>`:'');
+  const b=$('pmSave');if(b)b.disabled=!!pmtBusy;}
+// 上傳沿用船舶附件的流程（no-cors 送出 → 依檔名查回網址），存到 Drive「EHS-環保許可」資料夾
+async function pmtUploadOne(file){
+  const stored=Date.now()+'-'+Math.random().toString(36).slice(2,6)+'-'+file.name;
+  const dataUrl=await new Promise((res,rej)=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.onerror=rej;r.readAsDataURL(file);});
+  fetch(GAS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'uploadVesselFile',folderName:PMT_FOLDER,fileName:stored,dataUrl})}).catch(()=>{});
+  for(let i=0;i<6;i++){await _sleep(i?3000:Math.min(15000,3000+Math.floor(file.size/1048576)*1500));
+    try{const r=await fetch(GAS_URL+'?action=findVesselFile&folder='+encodeURIComponent(PMT_FOLDER)+'&name='+encodeURIComponent(stored));const d=await r.json();
+      if(d&&d.ok&&d.url)return {name:file.name,url:d.url,size:file.size,uploadedAt:new Date().toISOString()};}catch(e){}}
+  throw new Error('上傳後找不到檔案，請再試一次');}
+async function pmtUpload(input){const files=[...input.files];input.value='';if(!pmtM)return;const m=pmtM;
+  for(const file of files){if(file.size>20*1024*1024){showToast('⚠️ '+file.name+' 超過 20MB','err');continue;}
+    pmtBusy++;pmtRenderFiles();
+    try{const f=await pmtUploadOne(file);m.files.push(f);showToast('✅ 已上傳 '+file.name);}
+    catch(e){console.error('permit upload:',e);showToast('⚠️ '+file.name+' 上傳失敗：'+e.message,'err');}
+    finally{pmtBusy--;pmtRenderFiles();}}}
+function pmtSaveM(){const m=pmtM;if(!m||pmtBusy)return;const val=id=>($(id)?$(id).value.trim():'');
+  let p=m.pid?pmtList().find(x=>x.id===m.pid):null;
+  if(m.mode!=='ver'){const name=val('pmName');if(!name){alert('請填寫許可項目');return;}
+    if(m.mode==='info'){p.name=name;p.authority=val('pmAuth');save();renderTab();pmtCloseM();showToast('✅ 已更新');return;}}
+  const v={kind:val('pmKind'),status:val('pmSt'),applyDate:val('pmApply'),approveDate:val('pmApprove'),docNo:val('pmDoc'),validUntil:val('pmValid'),reason:val('pmReason'),note:val('pmNote'),files:m.files};
+  if(v.status==='approved'&&!v.approveDate){alert('已核定的版本請填核定日期');return;}
+  if(v.kind!=='new'&&!v.reason){alert('變更、展延請註明原因');return;}
+  if(m.mode==='new'){pmtList().push({id:gid(),name:val('pmName'),authority:val('pmAuth'),versions:[{id:gid(),...v}]});}
+  else if(m.vid){const o=(p.versions||[]).find(x=>x.id===m.vid);if(o)Object.assign(o,v);}
+  else{if(!p.versions)p.versions=[];p.versions.push({id:gid(),...v});}
+  save();renderTab();pmtCloseM();showToast(m.mode==='new'?'✅ 已新增許可':m.vid?'✅ 已儲存':'✅ 已新增版本');}
+function pmtDel(pid){const p=pmtList().find(x=>x.id===pid);if(!p)return;
+  if(!confirm(`刪除「${p.name}」及全部 ${(p.versions||[]).length} 個版本？此動作無法復原。（Drive 上的附件不會刪除）`))return;
+  D.permits=pmtList().filter(x=>x.id!==pid);save();renderTab();}
+function pmtDelVer(pid,vid){const p=pmtList().find(x=>x.id===pid);if(!p)return;const k=(p.versions||[]).findIndex(x=>x.id===vid);if(k<0)return;
+  if((p.versions||[]).length<2){alert('這是唯一的版本，請改用刪除整個許可');return;}
+  if(!confirm(`刪除「${p.name}」第 ${k+1} 版？（Drive 上的附件不會刪除）`))return;
+  p.versions.splice(k,1);save();renderTab();}
 let eScopeId=null,scopeFilter='All',showScopeArchive=false;
 function scopeBadge(k){const s=scopeSt(k);return `<span class="scope-badge" style="background:${s.bg};color:${s.fg}">${s.key}<small>${s.zh}</small></span>`;}
 function renderScopeHTML(){if(!D.envScopes)D.envScopes=[];
