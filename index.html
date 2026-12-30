@@ -143,6 +143,9 @@ textarea{resize:vertical}
 .main-tab::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2.5px;border-radius:2px;background:var(--accent-bar);box-shadow:0 0 10px rgba(0,152,69,.8);transform:scaleX(0);transition:transform .25s cubic-bezier(.4,0,.2,1)}
 .main-tab:hover{color:var(--text)}
 .main-tab.active{color:var(--accent2)}
+.main-tab.tab-hidden{opacity:.5}
+.main-tab.tab-hidden.active{opacity:.8}
+.tab-hid-tag{margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--bg2);color:var(--faint);font-size:10px;font-weight:600}
 .main-tab.active::before{opacity:1}
 .main-tab.active::after{transform:scaleX(1)}
 .tab-edit-wrap{display:flex;align-items:center;gap:4px;padding:4px 8px;margin:0;background:rgba(0,176,80,.12);box-shadow:inset 0 -2.5px 0 var(--accent-bar)}
@@ -2261,7 +2264,7 @@ document.addEventListener('keydown',e=>{
 function renderAll(){renderAuth();renderTabs();if(D.schMonths&&D.schMonths.length&&!D.schMonths.includes(schViewMonth))schViewMonth=D.schMonths[0];renderTab();try{renderChrome();}catch(e){console.warn('renderChrome:',e);}}
 function renderTabs(){let h='';const hidden=D.hiddenTabs||[];D.parts.forEach(p=>{if(!isEditor&&(hidden.includes(p.key)||p.key==='weekly'))return;const isActive=activeTab===p.key,isEditing=editingTabKey===p.key;
   if(isEditing)h+=`<div class="tab-edit-wrap"><span>${p.icon}</span><input id="tabEditIn" value="${esc(p.title)}" onkeydown="if(event.key==='Enter')cfmTabEdit();if(event.key==='Escape')canTabEdit()"><button class="icon-btn sm success" onclick="cfmTabEdit()">${SV.check}</button><button class="icon-btn sm" onclick="canTabEdit()">${SV.x}</button></div>`;
-  else h+=`<button class="main-tab ${isActive?'active':''}${(!isEditor&&hidden.includes(p.key))?" opacity:.4":''}" onclick="switchTab('${p.key}')">${p.icon} ${esc(p.title)}${isActive&&isEditor?`<span class="tab-edit-btn" onclick="event.stopPropagation();startTabEdit('${p.key}')">✏️</span><span class="tab-edit-btn" onclick="event.stopPropagation();toggleHideTab('${p.key}')" title="${hidden.includes(p.key)?'顯示':'隱藏'}頁籤">${hidden.includes(p.key)?'👁':'🚫'}</span>`:''}</button>`;});
+  else h+=`<button class="main-tab ${isActive?'active':''}${hidden.includes(p.key)?' tab-hidden':''}" onclick="switchTab('${p.key}')" ${hidden.includes(p.key)?'title="已隱藏：訪客看不到這個頁籤，只有編輯者看得到"':''}>${p.icon} ${esc(p.title)}${hidden.includes(p.key)?'<span class="tab-hid-tag">隱藏中</span>':''}${isActive&&isEditor?`<span class="tab-edit-btn" onclick="event.stopPropagation();startTabEdit('${p.key}')">✏️</span><span class="tab-edit-btn" onclick="event.stopPropagation();toggleHideTab('${p.key}')" title="${hidden.includes(p.key)?'顯示':'隱藏'}頁籤">${hidden.includes(p.key)?'👁':'🚫'}</span>`:''}</button>`;});
   if(!isEditor)h+=`<button class="btn-login-tiny" onclick="showLogin()" style="margin-left:auto">🔑</button>`;
   $('mainTabs').innerHTML=h;if(editingTabKey){const inp=$('tabEditIn');if(inp){inp.focus();inp.select();}}}
 function startTabEdit(key){editingTabKey=key;renderTabs();}
@@ -4690,7 +4693,9 @@ function toggleHideTab(key){
   if(!D.rosterData)D.rosterData={};
   if(D.hiddenTabs.includes(key))D.hiddenTabs=D.hiddenTabs.filter(k=>k!==key);
   else D.hiddenTabs.push(key);
-  save();renderTabs();
+  // 編輯者仍看得到隱藏的頁籤（變淡＋「隱藏中」），訪客才看不到
+  showToast(D.hiddenTabs.includes(key)?'🚫 已隱藏：訪客看不到這個頁籤（編輯者仍會看到，顯示為淡色）':'👁 已恢復顯示');
+  save();renderTabs();renderFooter();
 }
 
 // ══ RTE Image Insert (upload to Drive via GAS) ══
