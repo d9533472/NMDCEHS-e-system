@@ -548,6 +548,7 @@ body.season-dec .site-header::after{content:"";position:absolute;left:0;right:0;
 .pmt-site{display:inline-block;padding:2px 10px;border-radius:7px;font-size:12px;font-weight:700;background:var(--bg2);color:var(--muted)}
 .pmt-site.tc{background:#e0f2fe;color:#075985}
 .pmt-site.tx{background:#fce7f3;color:#9d174d}
+.pmt-site.os{background:#dcfce7;color:#166534}
 .pmt-hist td{background:rgba(10,27,42,.035);font-size:12.5px;color:var(--muted);padding-top:10px;padding-bottom:10px}
 .pmt-hist .pmt-name{font-weight:500;color:var(--muted);font-size:12px}
 .pmt-flist{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -2499,7 +2500,7 @@ function delCt(id){const c=ctList().find(x=>x.id===id);if(!confirm(`刪除聯絡
 const PMT_KIND={new:'首次核定',change:'變更',renew:'展延'};
 const PMT_WARN_DAYS=90;   // 剩幾天內標黃色提醒
 const PMT_FOLDER='EHS-環保許可';   // Drive：船舶附件根目錄底下的子資料夾
-const PMT_SITES=['台中工區','通霄工區'];
+const PMT_SITES=['台中工區','通霄工區','離岸工區'];
 let pmtOpen={},pmtM=null,pmtBusy=0,pmtSite='All';
 function pmtList(){if(!Array.isArray(D.permits))D.permits=[];return D.permits;}
 function pmtLatest(p){const vs=p.versions||[];return vs[vs.length-1]||null;}
@@ -2515,14 +2516,14 @@ function pmtDateCell(v){if(v.status==='pending')return `<span class="pmt-date">�
 function pmtFilesCell(v){return (v.files||[]).map(f=>`<a class="pmt-file" href="${esc(f.url)}" target="_blank" rel="noopener" title="${esc(f.name)}">📎 ${esc(f.name)}</a>`).join('')||'<span style="color:var(--faint)">—</span>';}
 function pmtReasonCell(v){return `<div class="pmt-reason">${v.reason?esc(v.reason):'<span style="color:var(--faint)">—</span>'}${v.note?`<span class="pmt-note">📝 ${esc(v.note)}</span>`:''}</div>`;}
 function pmtStCell(v,no){return `<span class="pmt-ver">v${no}</span>${v.status==='pending'?'<span class="pmt-st pmt-st-pend">申請中</span>':'<span class="pmt-st pmt-st-ok">已核定</span>'}<span class="pmt-kind">${PMT_KIND[v.kind]||''}</span>`;}
-// 同名許可歸成一組（依第一次出現的順序），組內依 PMT_SITES 排：台中工區 → 通霄工區 → 未指定
+// 同名許可歸成一組（依第一次出現的順序），組內依 PMT_SITES 排：台中工區 → 通霄工區 → 離岸工區 → 未指定
 function pmtGroups(list){const g=[];list.forEach(p=>{const k=(p.name||'').trim();let x=g.find(y=>y.name===k);if(!x)g.push(x={name:k,items:[]});x.items.push(p);});
   const si=p=>{const i=PMT_SITES.indexOf(p.site);return i<0?PMT_SITES.length:i;};
   g.forEach(x=>x.items.sort((a,b)=>si(a)-si(b)));return g;}
 // 整組上下移：照組的新順序重排 D.permits
 function pmtMoveGrp(gi,dir){const g=pmtGroups(pmtList()),j=gi+dir;if(j<0||j>=g.length)return;[g[gi],g[j]]=[g[j],g[gi]];
   D.permits=g.flatMap(x=>x.items);save();renderTab();}
-function pmtSiteBadge(site){return site?`<span class="pmt-site ${site===PMT_SITES[0]?'tc':'tx'}">${esc(site)}</span>`:'<span class="pmt-site">未指定工區</span>';}
+function pmtSiteBadge(site){return site?`<span class="pmt-site ${['tc','tx','os'][PMT_SITES.indexOf(site)]||''}">${esc(site)}</span>`:'<span class="pmt-site">未指定工區</span>';}
 function renderPermitHTML(){const all=pmtList();
   const list=pmtSite==='All'?all:all.filter(p=>p.site===pmtSite);
   let h='<div class="card" style="overflow-x:auto">';
@@ -2554,7 +2555,7 @@ function renderPermitHTML(){const all=pmtList();
   });
   h+='</tbody></table>';
   if(isEditor)h+=`<button class="btn-add-row" onclick="pmtOpenM('new')">＋ 新增許可</button>`;
-  h+=`<div class="sch-hint">同名的許可會排在一起，分台中工區、通霄工區（名稱要打一樣才會歸在同一組，新增時可從下拉選既有名稱）。有效期限依「最後一個已核定版本」計算，剩 ${PMT_WARN_DAYS} 天內標黃色、過期標紅色。申請變更時按 ＋ 新增一個「申請中」版本，核定後再按 ✏️ 改成「已核定」並填核定日期與文號。</div>`;
+  h+=`<div class="sch-hint">同名的許可會排在一起，分台中工區、通霄工區、離岸工區（名稱要打一樣才會歸在同一組，新增時可從下拉選既有名稱）。有效期限依「最後一個已核定版本」計算，剩 ${PMT_WARN_DAYS} 天內標黃色、過期標紅色。申請變更時按 ＋ 新增一個「申請中」版本，核定後再按 ✏️ 改成「已核定」並填核定日期與文號。</div>`;
   return h+'</div>';}
 // 編輯視窗：mode = 'new'（新許可＋第一版）｜'info'（只改名稱、主管機關）｜'ver'（新增或編輯版本）
 function pmtOpenM(mode,pid,vid,preset){const p=pid?pmtList().find(x=>x.id===pid):null;if(pid&&!p)return;preset=preset||{};
